@@ -1,14 +1,20 @@
-// Компонент: src/components/Profile.jsx — управление семьей
+// Компонент: src/components/Profile.jsx — управление семьей и QR-приглашениями в семью
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import QRInvite from './QRInvite'
+import Invitations from './Invitations'
 
 export default function Profile() {
   const [user, setUser] = useState(null)
+  const [userData, setUserData] = useState(null)
   const [family, setFamily] = useState(null)
   const [familyMembers, setFamilyMembers] = useState([])
   const [loading, setLoading] = useState(true)
   const [newFamilyCode, setNewFamilyCode] = useState('')
   const [isLeavingFamily, setIsLeavingFamily] = useState(false)
+  const [familyBalance, setFamilyBalance] = useState(0)
+  const [showQR, setShowQR] = useState(false)
+  const [showInvitations, setShowInvitations] = useState(false)
 
   useEffect(() => {
     fetchUserData()
@@ -26,8 +32,9 @@ export default function Profile() {
         .eq('id', authUser.id)
         .single()
 
+      setUserData(userData)
+
       if (userData && userData.family_id) {
-        // Получаем информацию о семье
         const { data: familyData } = await supabase
           .from('families')
           .select('*')
@@ -43,6 +50,15 @@ export default function Profile() {
           .eq('family_id', userData.family_id)
 
         setFamilyMembers(membersData || [])
+
+        // Получаем баланс семьи (сумма всех членов)
+        const { data: balanceData } = await supabase
+          .from('user_balances')
+          .select('total_stars')
+          .in('user_id', membersData?.map(m => m.id) || [])
+
+        const familyBalance = balanceData?.reduce((sum, balance) => sum + (balance.total_stars || 0), 0) || 0
+        setFamilyBalance(familyBalance)
       }
     }
 
@@ -140,8 +156,18 @@ export default function Profile() {
     }
   }
 
+  const getInitials = (name) => {
+    if (!name) return 'U'
+    const parts = name.split(' ')
+    return parts.map(p => p[0]).join('').toUpperCase().slice(0, 2)
+  }
+
   if (loading) {
-    return <div className="text-center">Загрузка...</div>
+    return (
+      <div className="text-center py-8">
+        <p>Loading...</p>
+      </div>
+    );
   }
 
   return (
@@ -153,6 +179,18 @@ export default function Profile() {
           <h3 className="text-xl font-semibold mb-2">Информация о семье</h3>
           <p><strong>Название:</strong> {family.family_name}</p>
           <p><strong>Код семьи:</strong> <code className="bg-gray-100 p-1 rounded">{family.family_id}</code></p>
+          <button
+            onClick={() => setShowQR(true)}
+            className="ml-2 px-3 py-1 bg-minecraft-blue text-white text-sm rounded hover:bg-blue-600"
+          >
+            📱 QR-код
+          </button>
+          <button
+            onClick={() => setShowInvitations(true)}
+            className="ml-2 px-3 py-1 bg-purple-500 text-white text-sm rounded hover:bg-purple-600"
+          >
+            📨 Приглашения
+          </button>
           <p className="mt-2 text-sm text-gray-600">
             Поделитесь этим кодом с членами вашей семьи, чтобы они могли присоединиться.
           </p>
@@ -213,6 +251,19 @@ export default function Profile() {
           <p>В вашей семье пока нет других членов.</p>
         )}
       </div>
+
+      <QRInvite
+        userName={userData?.name || user?.email?.split('@')[0] || 'Пользователь'}
+        userAvatar={getInitials(userData?.name || user?.email?.split('@')[0] || 'П')}
+        familyBalance={familyBalance}
+        familyCode={family?.family_id}
+        isOpen={showQR}
+        user={user}
+        family={family}
+        onClose={() => setShowQR(false)}
+      />
+
+      {showInvitations && <Invitations />}
     </div>
   )
 }

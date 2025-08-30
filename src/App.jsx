@@ -10,6 +10,7 @@ import Profile from './components/Profile'
 import Tasks from './components/Tasks'
 import ParentDashboard from './components/ParentDashboard'
 import RewardsShop from './components/RewardsShop'
+import Onboarding from './components/Onboarding'
 import Sky from './components/Sky'
 
 // Импорт автотеста для диагностики
@@ -20,6 +21,7 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [currentView, setCurrentView] = useState('tasks') // 'tasks', 'profile', 'parent'
   const [userProfile, setUserProfile] = useState(null) // Профиль пользователя с ролью
+  const [showOnboarding, setShowOnboarding] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -38,6 +40,12 @@ function App() {
     })
 
     return () => subscription.unsubscribe()
+  }, [])
+
+  // Проверка onboarding
+  useEffect(() => {
+    const selectedRole = localStorage.getItem('selectedRole')
+    setShowOnboarding(!selectedRole)
   }, [])
 
   // Получение профиля пользователя после установки сессии
@@ -193,7 +201,11 @@ function App() {
     return (
       <>
         <Sky />
-        <Login />
+        {showOnboarding ? (
+          <Onboarding onRoleSelected={() => setShowOnboarding(false)} />
+        ) : (
+          <Login />
+        )}
       </>
     )
   }
