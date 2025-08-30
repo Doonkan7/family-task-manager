@@ -1,0 +1,137 @@
+/* stylelint-disable at-rule-no-unknown */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* stylelint-enable at-rule-no-unknown */
+
+/* Кастомные стили для тестирования */
+.test-minecraft-colors {
+  background: linear-gradient(to bottom, #3498DB, #4CAF50);
+}
+
+/* Фоллбек для шрифта пиксельного стиля, если Tailwind класс font-pixel не сработал */
+.font-pixel {
+  font-family: "Press Start 2P", "Courier New", monospace;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* === Pixel Cloud Sky Background === */
+:root{
+  --bg1: #87CEEB;
+  --bg2: #b7e0ff;
+  --p-base: 14px;            /* базовый размер "пикселя" */
+  --p: var(--p-base);        /* актуальный размер, переопределяется для разных облаков */
+  --cloud: #ffffff;          /* цвет облака */
+  --cloud-shadow: #e6f0ff;   /* лёгкая тень/контур (опционально) */
+}
+
+html, body{
+  height:100%;
+  background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+}
+
+/* Контейнер неба фиксируем позади контента */
+.sky{
+  position: fixed;
+  inset: 0;
+  width:100%;
+  height:100vh;
+  overflow:hidden;
+  z-index: 1; /* поверх градиента, но ниже контента */
+  pointer-events: none;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* базовый "пиксель" */
+.pixel {
+  position:absolute;
+  width:var(--p);
+  height:var(--p);
+  background:var(--cloud);
+  image-rendering: crisp-edges;
+  will-change: transform;
+  transform-origin: left top;
+  border-radius: 0;
+}
+
+/* форма облака через box-shadow */
+.pixel.cloud {
+  /* Небольшой спред, чтобы квадраты слегка перекрывались и не образовывали "сетку" на зумах */
+  --sp: 0.35px;
+  box-shadow:
+    /* верхний ряд */
+    calc(var(--p) * 1) 0 0 var(--sp) var(--cloud),
+    calc(var(--p) * 2) 0 0 var(--sp) var(--cloud),
+
+    /* второй ряд */
+    calc(var(--p) * -1) calc(var(--p) * 1) 0 var(--sp) var(--cloud),
+    0                       calc(var(--p) * 1) 0 var(--sp) var(--cloud),
+    calc(var(--p) * 1)  calc(var(--p) * 1) 0 var(--sp) var(--cloud),
+    calc(var(--p) * 2)  calc(var(--p) * 1) 0 var(--sp) var(--cloud),
+    calc(var(--p) * 3)  calc(var(--p) * 1) 0 var(--sp) var(--cloud),
+
+    /* третий ряд */
+    calc(var(--p) * -2) calc(var(--p) * 2) 0 var(--sp) var(--cloud),
+    calc(var(--p) * -1) calc(var(--p) * 2) 0 var(--sp) var(--cloud),
+    0                       calc(var(--p) * 2) 0 var(--sp) var(--cloud),
+    calc(var(--p) * 1)  calc(var(--p) * 2) 0 var(--sp) var(--cloud),
+    calc(var(--p) * 2)  calc(var(--p) * 2) 0 var(--sp) var(--cloud);
+
+  /* мягкий общий контур + лёгкая тень вниз */
+  filter:
+    drop-shadow(0 0 3px rgba(0,0,0,0.10))
+    drop-shadow(0 8px 10px rgba(0,0,0,0.12));
+}
+
+/* масштабирование/анимации */
+.cloud {
+  transform: translateX(0);
+  left: var(--left, 10%);
+  top: var(--top, 20%);
+  animation:
+    drift var(--drift-time, 30s) linear infinite,
+    bob var(--bob-time, 4s) ease-in-out infinite;
+  opacity: 0.98;
+}
+
+.cloud.small  { --p: 12px; --drift-time: 22s; --bob-time: 4s; }
+.cloud.medium { --p: 16px; --drift-time: 35s; --bob-time: 5s; }
+.cloud.large  { --p: 20px; --drift-time: 50s; --bob-time: 6s; }
+
+@keyframes drift{
+  0%   { transform: translateX(-8vw); }
+  50%  { transform: translateX(8vw); }
+  100% { transform: translateX(-8vw); }
+}
+
+@keyframes bob{
+  0%   { transform: translateY(0) translateX(0); }
+  50%  { transform: translateY(-6px) translateX(0); }
+  100% { transform: translateY(0) translateX(0); }
+}
+
+.horizon{
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  height:8vh;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.05));
+  pointer-events:none;
+}
+
+@media (max-width:420px){
+  :root { --p-base: 12px; }
+}
