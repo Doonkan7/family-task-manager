@@ -6,6 +6,21 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 
+// React Icons
+import {
+  FaCheckCircle,
+  FaClock,
+  FaExclamationTriangle,
+  FaCamera,
+  FaPlay,
+  FaPaperPlane,
+  FaTimes,
+  FaUser,
+  FaStar,
+  FaCoins,
+  FaGamepad
+} from 'react-icons/fa'
+
 // Константы для статусов задач
 const TASK_STATUS = {
   pending: 'pending',        // Ожидает выполнения
@@ -17,9 +32,66 @@ const TASK_STATUS = {
 
 // Константы приоритетов
 const TASK_PRIORITY = {
-  low: { label: 'Низкий', color: 'text-green-600', bg: 'bg-green-100' },
-  medium: { label: 'Средний', color: 'text-yellow-600', bg: 'bg-yellow-100' },
-  high: { label: 'Высокий', color: 'text-red-600', bg: 'bg-red-100' }
+  low: {
+    label: 'Низкий',
+    color: 'text-success-green',
+    bg: 'bg-green-50',
+    border: 'border-success-green',
+    icon: FaClock
+  },
+  medium: {
+    label: 'Средний',
+    color: 'text-yellow-600',
+    bg: 'bg-yellow-50',
+    border: 'border-yellow-400',
+    icon: FaExclamationTriangle
+  },
+  high: {
+    label: 'Высокий',
+    color: 'text-error-red',
+    bg: 'bg-red-50',
+    border: 'border-error-red',
+    icon: FaExclamationTriangle
+  }
+}
+
+// Статусы задач с иконками
+const TASK_STATUS_CONFIG = {
+  pending: {
+    label: 'Ожидает',
+    color: 'text-accent-gray-dark',
+    bg: 'bg-gray-50',
+    border: 'border-accent-gray',
+    icon: FaClock
+  },
+  in_progress: {
+    label: 'В процессе',
+    color: 'text-blue-600',
+    bg: 'bg-blue-50',
+    border: 'border-blue-400',
+    icon: FaPlay
+  },
+  completed: {
+    label: 'На проверке',
+    color: 'text-yellow-600',
+    bg: 'bg-yellow-50',
+    border: 'border-yellow-400',
+    icon: FaCheckCircle
+  },
+  confirmed: {
+    label: 'Подтверждена',
+    color: 'text-success-green',
+    bg: 'bg-green-50',
+    border: 'border-success-green',
+    icon: FaCheckCircle
+  },
+  rejected: {
+    label: 'Отклонена',
+    color: 'text-error-red',
+    bg: 'bg-red-50',
+    border: 'border-error-red',
+    icon: FaTimes
+  }
 }
 
 function Tasks() {
@@ -216,7 +288,10 @@ function Tasks() {
     const [selectedFile, setSelectedFile] = useState(null)
 
     const priority = TASK_PRIORITY[task.priority] || TASK_PRIORITY.medium
+    const status = TASK_STATUS_CONFIG[task.status] || TASK_STATUS_CONFIG.pending
     const isUploading = uploadingFiles[task.id]
+    const PriorityIcon = priority.icon
+    const StatusIcon = status.icon
 
     const handleFileSelect = (event) => {
       const file = event.target.files[0]
@@ -235,12 +310,12 @@ function Tasks() {
 
     const formatReward = (reward) => {
       if (!reward) return 'Без награды'
-      
+
       const parts = []
-      if (reward.stars > 0) parts.push(`⭐ ${reward.stars}`)
-      if (reward.money > 0) parts.push(`💰 ${reward.money}₽`)
-      if (reward.screen_time > 0) parts.push(`🎮 ${reward.screen_time}мин`)
-      
+      if (reward.stars > 0) parts.push(`${reward.stars} ⭐`)
+      if (reward.money > 0) parts.push(`${reward.money}₽ 💰`)
+      if (reward.screen_time > 0) parts.push(`${reward.screen_time}мин 🎮`)
+
       return parts.length > 0 ? parts.join(', ') : 'Без награды'
     }
 
@@ -250,84 +325,105 @@ function Tasks() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
-        className="bg-white rounded-lg shadow-md border-2 border-minecraft-green/20 p-6 mb-4"
+        transition={{ duration: 0.3 }}
+        className="card mb-4"
       >
-        {/* Заголовок и приоритет */}
-        <div className="flex justify-between items-start mb-3">
-          <h3 className="text-lg font-pixel text-minecraft-green" style={{ fontFamily: '"Press Start 2P", "Courier New", monospace' }}>
-            {task.title}
-          </h3>
-          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${priority.color} ${priority.bg}`}>
-            {priority.label}
-          </span>
+        {/* Header с приоритетом и статусом */}
+        <div className="flex justify-between items-start mb-4">
+          <div className="flex items-center space-x-3">
+            <div className={`status-indicator ${priority === TASK_PRIORITY.high ? 'status-error' :
+                                               priority === TASK_PRIORITY.medium ? 'status-pending' :
+                                               'status-success'}`}>
+              <PriorityIcon className="text-sm" />
+            </div>
+            <div>
+              <h3 className="text-heading text-lg font-semibold text-text-black">
+                {task.title}
+              </h3>
+              <div className="flex items-center space-x-2 mt-1">
+                <PriorityIcon className={`text-sm ${priority.color}`} />
+                <span className={`text-body text-xs font-medium ${priority.color}`}>
+                  {priority.label} приоритет
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Статус с иконкой */}
+          <motion.div
+            className={`px-3 py-1 rounded-button flex items-center space-x-2 ${status.bg} ${status.border} border`}
+            whileHover={{ scale: 1.05 }}
+          >
+            <StatusIcon className={`text-sm ${status.color}`} />
+            <span className={`text-body text-xs font-medium ${status.color}`}>
+              {status.label}
+            </span>
+          </motion.div>
         </div>
 
-        {/* Описание */}
+        {/* Описание задачи */}
         {task.description && (
-          <p className="text-gray-700 mb-4">{task.description}</p>
+          <div className="chat-bubble chat-bubble-left mb-4">
+            <p className="text-body text-sm text-text-black leading-relaxed">
+              {task.description}
+            </p>
+          </div>
         )}
 
         {/* Информация о награде */}
-        <div className="bg-yellow-50 border border-yellow-200 rounded p-3 mb-4">
-          <span className="text-sm font-semibold text-yellow-800">
-            Награда: {formatReward(task.reward)}
-          </span>
+        <div className="bg-yellow-50 border border-yellow-200 rounded-card p-3 mb-4">
+          <div className="flex items-center space-x-2">
+            <FaCoins className="text-yellow-600" />
+            <span className="text-body text-sm font-medium text-yellow-800">
+              Награда: {formatReward(task.reward)}
+            </span>
+          </div>
         </div>
 
         {/* Дедлайн */}
         {task.due_date && (
-          <div className="text-sm text-gray-600 mb-4">
-            📅 Срок: {new Date(task.due_date).toLocaleDateString('ru-RU')}
+          <div className="flex items-center space-x-2 text-body text-sm text-accent-gray-dark mb-4">
+            <FaClock className="text-sm" />
+            <span>Срок: {new Date(task.due_date).toLocaleDateString('ru-RU')}</span>
           </div>
         )}
 
-        {/* Статус и действия */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-semibold">Статус:</span>
-            <span className={`px-2 py-1 rounded text-xs font-semibold ${
-              task.status === TASK_STATUS.pending ? 'bg-gray-100 text-gray-800' :
-              task.status === TASK_STATUS.in_progress ? 'bg-blue-100 text-blue-800' :
-              task.status === TASK_STATUS.completed ? 'bg-yellow-100 text-yellow-800' :
-              task.status === TASK_STATUS.confirmed ? 'bg-green-100 text-green-800' :
-              'bg-red-100 text-red-800'
-            }`}>
-              {task.status === TASK_STATUS.pending ? 'Ожидает' :
-               task.status === TASK_STATUS.in_progress ? 'В процессе' :
-               task.status === TASK_STATUS.completed ? 'На проверке' :
-               task.status === TASK_STATUS.confirmed ? 'Подтверждена' :
-               'Отклонена'}
-            </span>
-          </div>
+        {/* Кнопки действий */}
+        <div className="flex flex-wrap gap-3">
+          {task.status === TASK_STATUS.pending && (
+            <motion.button
+              onClick={() => startTask(task.id)}
+              className="btn btn-primary flex items-center space-x-2"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <FaPlay className="text-sm" />
+              <span className="text-xs">Начать</span>
+            </motion.button>
+          )}
 
-          {/* Кнопки действий */}
-          <div className="flex space-x-2">
-            {task.status === TASK_STATUS.pending && (
-              <button
-                onClick={() => startTask(task.id)}
-                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-sm"
+          {task.status === TASK_STATUS.in_progress && (
+            <>
+              <motion.button
+                onClick={() => setShowPhotoUpload(!showPhotoUpload)}
+                className="btn btn-success flex items-center space-x-2"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
               >
-                Начать
-              </button>
-            )}
-
-            {task.status === TASK_STATUS.in_progress && (
-              <>
-                <button
-                  onClick={() => setShowPhotoUpload(!showPhotoUpload)}
-                  className="px-4 py-2 bg-minecraft-green text-white rounded hover:bg-green-600 transition-colors text-sm"
-                >
-                  Завершить
-                </button>
-                <button
-                  onClick={() => completeTask(task.id)}
-                  className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors text-sm"
-                >
-                  Без фото
-                </button>
-              </>
-            )}
-          </div>
+                <FaCamera className="text-sm" />
+                <span className="text-xs">Завершить</span>
+              </motion.button>
+              <motion.button
+                onClick={() => completeTask(task.id)}
+                className="btn btn-primary flex items-center space-x-2"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <FaPaperPlane className="text-sm" />
+                <span className="text-xs">Без фото</span>
+              </motion.button>
+            </>
+          )}
         </div>
 
         {/* Интерфейс загрузки фото */}
@@ -337,45 +433,61 @@ function Tasks() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mt-4 p-4 bg-gray-50 rounded-lg border-dashed border-2 border-gray-300"
+              transition={{ duration: 0.3 }}
+              className="mt-4 p-4 bg-secondary-bg rounded-card border-2 border-dashed border-accent-gray"
             >
-              <h4 className="text-sm font-semibold mb-3">Загрузить фото-доказательство:</h4>
-              
+              <div className="flex items-center space-x-2 mb-4">
+                <FaCamera className="text-accent-gray-dark" />
+                <h4 className="text-body text-sm font-semibold text-text-black">
+                  Загрузить фото-доказательство
+                </h4>
+              </div>
+
               <input
                 type="file"
                 accept="image/*"
                 onChange={handleFileSelect}
-                className="mb-3 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-minecraft-green file:text-white hover:file:bg-minecraft-green/80"
+                className="mb-3 block w-full text-sm text-accent-gray-dark file:mr-4 file:py-2 file:px-4 file:rounded-button file:border-0 file:text-sm file:font-medium file:bg-accent-gray file:text-text-black hover:file:bg-accent-gray-dark"
               />
 
               {selectedFile && (
-                <div className="mb-3">
-                  <p className="text-sm text-gray-600">Выбран файл: {selectedFile.name}</p>
-                  <img 
-                    src={URL.createObjectURL(selectedFile)} 
-                    alt="Preview" 
-                    className="mt-2 max-w-xs max-h-32 object-cover rounded"
+                <div className="mb-4">
+                  <p className="text-body text-sm text-accent-gray-dark mb-2">
+                    Выбран файл: {selectedFile.name}
+                  </p>
+                  <img
+                    src={URL.createObjectURL(selectedFile)}
+                    alt="Preview"
+                    className="max-w-xs max-h-32 object-cover rounded-card border border-accent-gray"
                   />
                 </div>
               )}
 
-              <div className="flex space-x-2">
-                <button
+              <div className="flex space-x-3">
+                <motion.button
                   onClick={handleCompleteWithPhoto}
                   disabled={!selectedFile || isUploading}
-                  className="px-4 py-2 bg-minecraft-green text-white rounded hover:bg-green-600 disabled:bg-gray-400 transition-colors text-sm"
+                  className="flex-1 btn btn-success flex items-center justify-center space-x-2 disabled:opacity-50"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                 >
-                  {isUploading ? 'Загрузка...' : 'Отправить'}
-                </button>
-                <button
+                  <FaPaperPlane className="text-sm" />
+                  <span className="text-xs">
+                    {isUploading ? 'Загрузка...' : 'Отправить'}
+                  </span>
+                </motion.button>
+                <motion.button
                   onClick={() => {
                     setShowPhotoUpload(false)
                     setSelectedFile(null)
                   }}
-                  className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors text-sm"
+                  className="btn btn-error flex items-center justify-center space-x-2"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                 >
-                  Отмена
-                </button>
+                  <FaTimes className="text-sm" />
+                  <span className="text-xs">Отмена</span>
+                </motion.button>
               </div>
             </motion.div>
           )}
@@ -384,21 +496,37 @@ function Tasks() {
         {/* Отображение загруженного фото */}
         {task.proof_url && (
           <div className="mt-4">
-            <h4 className="text-sm font-semibold mb-2">Фото-доказательство:</h4>
-            <img 
-              src={task.proof_url} 
-              alt="Доказательство выполнения" 
-              className="max-w-xs max-h-32 object-cover rounded border"
+            <div className="flex items-center space-x-2 mb-3">
+              <FaCamera className="text-success-green" />
+              <h4 className="text-body text-sm font-semibold text-text-black">
+                Фото-доказательство
+              </h4>
+            </div>
+            <img
+              src={task.proof_url}
+              alt="Доказательство выполнения"
+              className="max-w-xs max-h-32 object-cover rounded-card border border-accent-gray shadow-sm"
             />
           </div>
         )}
 
         {/* Комментарий при отклонении */}
         {task.status === TASK_STATUS.rejected && task.rejection_reason && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded">
-            <h4 className="text-sm font-semibold text-red-800 mb-1">Причина отклонения:</h4>
-            <p className="text-sm text-red-700">{task.rejection_reason}</p>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="mt-4 p-3 bg-red-50 border border-error-red rounded-card"
+          >
+            <div className="flex items-center space-x-2 mb-2">
+              <FaTimes className="text-error-red" />
+              <h4 className="text-body text-sm font-semibold text-error-red">
+                Причина отклонения
+              </h4>
+            </div>
+            <p className="text-body text-sm text-error-red leading-relaxed">
+              {task.rejection_reason}
+            </p>
+          </motion.div>
         )}
       </motion.div>
     )
@@ -406,13 +534,13 @@ function Tasks() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div className="flex items-center justify-center py-12 min-h-screen bg-primary-bg">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 border-4 border-minecraft-green border-t-transparent rounded-full"
+          className="w-8 h-8 border-4 border-success-green border-t-transparent rounded-full"
         />
-        <span className="ml-3 text-minecraft-green font-pixel" style={{ fontFamily: '"Press Start 2P", "Courier New", monospace' }}>
+        <span className="ml-3 text-body text-text-black font-medium">
           Загружаем задачи...
         </span>
       </div>
@@ -421,46 +549,76 @@ function Tasks() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-        <h3 className="text-red-800 font-pixel mb-2" style={{ fontFamily: '"Press Start 2P", "Courier New", monospace' }}>
-          Ошибка
-        </h3>
-        <p className="text-red-700">{error}</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-3 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+      <div className="min-h-screen bg-primary-bg flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="card text-center max-w-md"
         >
-          Перезагрузить
-        </button>
+          <div className="text-4xl mb-4 text-error-red">
+            ❌
+          </div>
+          <h2 className="text-heading text-lg font-bold text-text-black mb-4">
+            Ошибка
+          </h2>
+          <p className="text-body text-accent-gray-dark mb-6">
+            {error}
+          </p>
+          <motion.button
+            onClick={() => window.location.reload()}
+            className="btn btn-primary"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            Перезагрузить
+          </motion.button>
+        </motion.div>
       </div>
     )
   }
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <h2 className="text-2xl font-pixel text-minecraft-green mb-6" style={{ fontFamily: '"Press Start 2P", "Courier New", monospace' }}>
-        Мои задачи
-      </h2>
-
-      {tasks.length === 0 ? (
-        <div className="text-center py-12">
-          <div className="text-6xl mb-4">📝</div>
-          <h3 className="text-xl font-pixel text-minecraft-green mb-2" style={{ fontFamily: '"Press Start 2P", "Courier New", monospace' }}>
-            Задач пока нет
-          </h3>
-          <p className="text-gray-600">
-            Родители еще не назначили вам задания. Проверьте позже!
+    <div className="min-h-screen bg-primary-bg">
+      <div className="max-w-4xl mx-auto p-4">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-8"
+        >
+          <h1 className="text-heading text-2xl font-bold text-text-black mb-2">
+            Мои задачи
+          </h1>
+          <p className="text-body text-accent-gray-dark">
+            Управляйте своими задачами и отслеживайте прогресс
           </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <AnimatePresence>
-            {tasks.map(task => (
-              <TaskCard key={task.id} task={task} />
-            ))}
-          </AnimatePresence>
-        </div>
-      )}
+        </motion.div>
+
+        {/* Tasks List */}
+        {tasks.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="card text-center py-12"
+          >
+            <div className="text-4xl mb-4">📝</div>
+            <h3 className="text-heading text-lg font-semibold text-text-black mb-2">
+              Задач пока нет
+            </h3>
+            <p className="text-body text-accent-gray-dark leading-relaxed">
+              Родители еще не назначили вам задания. Проверьте позже!
+            </p>
+          </motion.div>
+        ) : (
+          <div className="space-y-4">
+            <AnimatePresence>
+              {tasks.map(task => (
+                <TaskCard key={task.id} task={task} />
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

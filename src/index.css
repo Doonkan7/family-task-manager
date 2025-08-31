@@ -4,21 +4,16 @@
 @tailwind utilities;
 /* stylelint-enable at-rule-no-unknown */
 
-/* Кастомные стили для тестирования */
-.test-minecraft-colors {
-  background: linear-gradient(to bottom, #3498DB, #4CAF50);
-}
-
-/* Фоллбек для шрифта пиксельного стиля, если Tailwind класс font-pixel не сработал */
-.font-pixel {
-  font-family: "Press Start 2P", "Courier New", monospace;
-}
+/* Google Fonts Import */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Nunito:wght@300;400;500;600;700&display=swap');
 
 body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: 'Nunito', sans-serif;
+  background: #E8EFFF;
+  color: #000000;
 }
 
 #root {
@@ -26,112 +21,141 @@ body {
   min-height: 100vh;
 }
 
-/* === Pixel Cloud Sky Background === */
-:root{
-  --bg1: #87CEEB;
-  --bg2: #b7e0ff;
-  --p-base: 14px;            /* базовый размер "пикселя" */
-  --p: var(--p-base);        /* актуальный размер, переопределяется для разных облаков */
-  --cloud: #ffffff;          /* цвет облака */
-  --cloud-shadow: #e6f0ff;   /* лёгкая тень/контур (опционально) */
+/* Global card styles */
+.card {
+  border-radius: 16px;
+  background: white;
+  padding: 16px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-html, body{
-  height:100%;
-  background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+/* Button styles */
+.btn {
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 500;
+  transition: all 0.2s ease;
 }
 
-/* Контейнер неба фиксируем позади контента */
-.sky{
-  position: fixed;
-  inset: 0;
-  width:100%;
-  height:100vh;
-  overflow:hidden;
-  z-index: 1; /* поверх градиента, но ниже контента */
-  pointer-events: none;
-  backface-visibility: hidden;
-  transform: translateZ(0);
+.btn-primary {
+  background: #BDBDBD;
+  color: #000000;
+  border: none;
 }
 
-/* базовый "пиксель" */
-.pixel {
-  position:absolute;
-  width:var(--p);
-  height:var(--p);
-  background:var(--cloud);
-  image-rendering: crisp-edges;
-  will-change: transform;
-  transform-origin: left top;
-  border-radius: 0;
+.btn-primary:hover {
+  background: #808080;
 }
 
-/* форма облака через box-shadow */
-.pixel.cloud {
-  /* Небольшой спред, чтобы квадраты слегка перекрывались и не образовывали "сетку" на зумах */
-  --sp: 0.35px;
-  box-shadow:
-    /* верхний ряд */
-    calc(var(--p) * 1) 0 0 var(--sp) var(--cloud),
-    calc(var(--p) * 2) 0 0 var(--sp) var(--cloud),
-
-    /* второй ряд */
-    calc(var(--p) * -1) calc(var(--p) * 1) 0 var(--sp) var(--cloud),
-    0                       calc(var(--p) * 1) 0 var(--sp) var(--cloud),
-    calc(var(--p) * 1)  calc(var(--p) * 1) 0 var(--sp) var(--cloud),
-    calc(var(--p) * 2)  calc(var(--p) * 1) 0 var(--sp) var(--cloud),
-    calc(var(--p) * 3)  calc(var(--p) * 1) 0 var(--sp) var(--cloud),
-
-    /* третий ряд */
-    calc(var(--p) * -2) calc(var(--p) * 2) 0 var(--sp) var(--cloud),
-    calc(var(--p) * -1) calc(var(--p) * 2) 0 var(--sp) var(--cloud),
-    0                       calc(var(--p) * 2) 0 var(--sp) var(--cloud),
-    calc(var(--p) * 1)  calc(var(--p) * 2) 0 var(--sp) var(--cloud),
-    calc(var(--p) * 2)  calc(var(--p) * 2) 0 var(--sp) var(--cloud);
-
-  /* мягкий общий контур + лёгкая тень вниз */
-  filter:
-    drop-shadow(0 0 3px rgba(0,0,0,0.10))
-    drop-shadow(0 8px 10px rgba(0,0,0,0.12));
+.btn-success {
+  background: #00C853;
+  color: white;
+  border: none;
 }
 
-/* масштабирование/анимации */
-.cloud {
-  transform: translateX(0);
-  left: var(--left, 10%);
-  top: var(--top, 20%);
-  animation:
-    drift var(--drift-time, 30s) linear infinite,
-    bob var(--bob-time, 4s) ease-in-out infinite;
-  opacity: 0.98;
+.btn-success:hover {
+  background: #009624;
 }
 
-.cloud.small  { --p: 12px; --drift-time: 22s; --bob-time: 4s; }
-.cloud.medium { --p: 16px; --drift-time: 35s; --bob-time: 5s; }
-.cloud.large  { --p: 20px; --drift-time: 50s; --bob-time: 6s; }
-
-@keyframes drift{
-  0%   { transform: translateX(-8vw); }
-  50%  { transform: translateX(8vw); }
-  100% { transform: translateX(-8vw); }
+.btn-error {
+  background: #FF5252;
+  color: white;
+  border: none;
 }
 
-@keyframes bob{
-  0%   { transform: translateY(0) translateX(0); }
-  50%  { transform: translateY(-6px) translateX(0); }
-  100% { transform: translateY(0) translateX(0); }
+.btn-error:hover {
+  background: #D32F2F;
 }
 
-.horizon{
-  position:absolute;
-  bottom:0;
-  left:0;
-  right:0;
-  height:8vh;
-  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.05));
-  pointer-events:none;
+/* Text styles */
+.text-heading {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
 }
 
-@media (max-width:420px){
-  :root { --p-base: 12px; }
+.text-body {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 400;
+}
+
+/* Chat-like UI elements */
+.chat-bubble {
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin: 8px 0;
+  max-width: 80%;
+  word-wrap: break-word;
+}
+
+.chat-bubble-left {
+  background: #F5F5F5;
+  align-self: flex-start;
+}
+
+.chat-bubble-right {
+  background: #00C853;
+  color: white;
+  align-self: flex-end;
+}
+
+.chat-time {
+  font-size: 12px;
+  color: #808080;
+  margin-top: 4px;
+}
+
+/* Status indicators */
+.status-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.status-success {
+  background: #00C853;
+}
+
+.status-error {
+  background: #FF5252;
+}
+
+.status-pending {
+  background: #BDBDBD;
+}
+
+/* Navigation styles */
+.nav-item {
+  padding: 12px 16px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  font-family: 'Nunito', sans-serif;
+}
+
+.nav-item:hover {
+  background: #F5F5F5;
+}
+
+.nav-item.active {
+  background: #BDBDBD;
+  color: #000000;
+}
+
+/* Responsive design */
+@media (max-width: 640px) {
+  .card {
+    padding: 12px;
+    margin: 8px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+
+  .chat-bubble {
+    max-width: 90%;
+  }
 }

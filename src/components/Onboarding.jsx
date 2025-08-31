@@ -1,6 +1,6 @@
 /*
  * Файл: src/components/Onboarding.jsx
- * Назначение: Расширенные onboarding экраны с превью основных функций
+ * Назначение: Современные onboarding экраны с превью основных функций
  *
  * Функции:
  * - Приветственный экран
@@ -8,18 +8,37 @@
  * - Превью системы задач
  * - Превью профиля семьи
  * - Красивые анимации и дизайн
- *
- * Зависимости:
- * - react для состояния
- * - framer-motion для анимаций
+ * - Минималистичный дизайн с React Icons
  */
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import {
+  FaUsers,
+  FaTheaterMasks,
+  FaClipboardList,
+  FaUser,
+  FaCheckCircle,
+  FaArrowRight,
+  FaArrowLeft,
+  FaHome,
+  FaChild,
+  FaTasks,
+  FaUserFriends
+} from 'react-icons/fa'
+
+// Новые общие компоненты для аутентификации
+import InputField from './auth/InputField'
+import PasswordField from './auth/PasswordField'
+import RoleSelector from './auth/RoleSelector'
+import SubmitButton from './auth/SubmitButton'
+import Chip from './Chip'
 
 export default function Onboarding({ onRoleSelected }) {
   const [currentStep, setCurrentStep] = useState(0)
-  const [selectedRole, setSelectedRole] = useState(null)
+  const [selectedRole, setSelectedRole] = useState('parent')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
 
   const steps = [
     {
@@ -27,15 +46,15 @@ export default function Onboarding({ onRoleSelected }) {
       title: 'Добро пожаловать в Family Task Manager!',
       subtitle: 'Организуйте семейные дела и награды',
       description: 'Создавайте задачи, отслеживайте прогресс и мотивируйте детей выполнять обязанности.',
-      icon: '👨‍👩‍👧‍👦',
-      color: 'from-minecraft-green to-green-500'
+      icon: FaUsers,
+      color: 'from-success-green to-green-500'
     },
     {
       id: 'role-selection',
       title: 'Кто вы?',
       subtitle: 'Выберите свою роль в семье',
       description: 'Это поможет настроить приложение под ваши нужды.',
-      icon: '🎭',
+      icon: FaTheaterMasks,
       color: 'from-blue-500 to-purple-600'
     },
     {
@@ -43,7 +62,7 @@ export default function Onboarding({ onRoleSelected }) {
       title: 'Управление задачами',
       subtitle: 'Организуйте семейные обязанности',
       description: 'Создавайте задачи, устанавливайте награды и отслеживайте выполнение.',
-      icon: '📋',
+      icon: FaClipboardList,
       color: 'from-purple-500 to-pink-600',
       features: [
         'Создание персональных задач',
@@ -57,7 +76,7 @@ export default function Onboarding({ onRoleSelected }) {
       title: 'Профиль семьи',
       subtitle: 'Управляйте членами семьи',
       description: 'Приглашайте новых членов, управляйте настройками и просматривайте достижения.',
-      icon: '👤',
+      icon: FaUser,
       color: 'from-green-500 to-teal-600',
       features: [
         'Приглашение членов семьи',
@@ -72,7 +91,7 @@ export default function Onboarding({ onRoleSelected }) {
     {
       id: 'parent',
       title: 'Я — родитель',
-      icon: '👨‍👩‍👧',
+      icon: FaUserFriends,
       description: 'Создавайте задачи, управляйте семьей, распределяйте награды',
       features: [
         'Создание и управление задачами',
@@ -86,7 +105,7 @@ export default function Onboarding({ onRoleSelected }) {
     {
       id: 'child',
       title: 'Я — ребенок',
-      icon: '👦',
+      icon: FaChild,
       description: 'Выполняйте задачи, получайте награды, развивайтесь',
       features: [
         'Просмотр и выполнение задач',
@@ -132,7 +151,7 @@ export default function Onboarding({ onRoleSelected }) {
   const currentStepData = steps[currentStep]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-minecraft-green via-green-400 to-blue-500 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-primary-bg flex items-center justify-center p-4">
       <AnimatePresence mode="wait">
         <motion.div
           key={currentStep}
@@ -140,7 +159,7 @@ export default function Onboarding({ onRoleSelected }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.5 }}
-          className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden"
+          className="bg-secondary-bg rounded-card shadow-xl max-w-md w-full overflow-hidden"
         >
           {/* Header */}
           <motion.div
@@ -149,28 +168,10 @@ export default function Onboarding({ onRoleSelected }) {
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, duration: 0.4 }}
           >
-            {/* Animated background elements */}
             <motion.div
-              className="absolute top-0 left-0 w-full h-full opacity-10"
+              className="text-5xl mb-4"
               animate={{
-                backgroundPosition: ['0% 0%', '100% 100%'],
-              }}
-              transition={{
-                duration: 20,
-                repeat: Infinity,
-                repeatType: 'reverse'
-              }}
-              style={{
-                backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
-                backgroundSize: '20px 20px'
-              }}
-            />
-
-            <motion.div
-              className="text-6xl mb-4"
-              animate={{
-                scale: [1, 1.1, 1],
-                rotate: [0, 5, -5, 0]
+                scale: [1, 1.05, 1],
               }}
               transition={{
                 duration: 2,
@@ -178,11 +179,11 @@ export default function Onboarding({ onRoleSelected }) {
                 repeatType: 'reverse'
               }}
             >
-              {currentStepData.icon}
+              <currentStepData.icon className="text-white mx-auto" />
             </motion.div>
 
             <motion.h1
-              className="text-2xl font-bold mb-2"
+              className="text-heading text-xl font-bold mb-2"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
@@ -191,7 +192,7 @@ export default function Onboarding({ onRoleSelected }) {
             </motion.h1>
 
             <motion.p
-              className="text-lg opacity-90"
+              className="text-body text-sm opacity-90"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
@@ -209,17 +210,18 @@ export default function Onboarding({ onRoleSelected }) {
                 transition={{ delay: 0.5 }}
                 className="text-center"
               >
-                <p className="text-gray-600 mb-8 leading-relaxed">
+                <p className="text-body text-accent-gray-dark mb-8 leading-relaxed text-sm px-4">
                   {currentStepData.description}
                 </p>
 
                 <motion.button
                   onClick={handleNext}
-                  className="bg-minecraft-green text-white px-8 py-3 rounded-full font-semibold text-lg hover:bg-green-600 transition-colors shadow-lg hover:shadow-xl"
+                  className="btn btn-success flex items-center space-x-2"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  Начать 🚀
+                  <FaArrowRight className="text-sm" />
+                  <span>Начать приключение</span>
                 </motion.button>
               </motion.div>
             )}
@@ -230,98 +232,74 @@ export default function Onboarding({ onRoleSelected }) {
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.3 }}
               >
-                <p className="text-gray-600 text-center mb-6">
+                <p className="text-body text-accent-gray-dark text-center mb-6 text-sm px-4">
                   {currentStepData.description}
                 </p>
 
-                <div className="space-y-4">
-                  {roles.map((role, index) => (
-                    <motion.div
-                      key={role.id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.4 + index * 0.1 }}
-                      className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                        selectedRole === role.id
-                          ? 'border-minecraft-green bg-green-50 shadow-lg'
-                          : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-                      }`}
-                      onClick={() => setSelectedRole(role.id)}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <div className="flex items-start space-x-4">
-                        <motion.div
-                          className={`text-3xl p-3 rounded-full bg-gradient-to-r ${role.color} text-white shadow-lg`}
-                          animate={selectedRole === role.id ? {
-                            rotate: [0, 10, -10, 0],
-                            scale: [1, 1.1, 1]
-                          } : {}}
-                          transition={{ duration: 0.5 }}
-                        >
-                          {role.icon}
-                        </motion.div>
-
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-800 mb-1">
-                            {role.title}
-                          </h3>
-                          <p className="text-gray-600 text-sm mb-3">
-                            {role.description}
-                          </p>
-
-                          <AnimatePresence>
-                            {selectedRole === role.id && (
-                              <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: 'auto' }}
-                                exit={{ opacity: 0, height: 0 }}
-                                className="space-y-1"
-                              >
-                                {role.features.map((feature, idx) => (
-                                  <motion.div
-                                    key={idx}
-                                    initial={{ opacity: 0, x: -10 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: idx * 0.1 }}
-                                    className="flex items-center text-sm text-gray-600"
-                                  >
-                                    <span className="text-green-500 mr-2">✓</span>
-                                    {feature}
-                                  </motion.div>
-                                ))}
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-
-                        {selectedRole === role.id && (
-                          <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            className="text-green-500 text-2xl"
-                          >
-                            ✓
-                          </motion.div>
-                        )}
-                      </div>
-                    </motion.div>
-                  ))}
+                {/* Выбор роли с общим компонентом */}
+                <div className="mb-8">
+                  <RoleSelector
+                    value={selectedRole || ''}
+                    onChange={(val) => setSelectedRole(val)}
+                  />
                 </div>
 
-                <motion.button
-                  onClick={() => handleRoleSelect(selectedRole)}
-                  disabled={!selectedRole}
-                  className={`w-full mt-6 py-3 px-6 rounded-full font-semibold text-lg transition-all ${
-                    selectedRole
-                      ? 'bg-minecraft-green text-white hover:bg-green-600 shadow-lg hover:shadow-xl'
-                      : 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                  }`}
-                  whileHover={selectedRole ? { scale: 1.02 } : {}}
-                  whileTap={selectedRole ? { scale: 0.98 } : {}}
-                >
-                  {selectedRole ? 'Продолжить' : 'Выберите роль'}
-                </motion.button>
+                {/* Форма регистрации с общими полями */}
+                <div className="space-y-4 mb-6">
+                  <InputField
+                    id="onb-email"
+                    label="EMAIL"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="example@email.com"
+                    icon="✉️"
+                  />
+
+                  <PasswordField
+                    id="onb-password"
+                    label="ПАРОЛЬ"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    showStrength
+                  />
+                </div>
+
+                <SubmitButton onClick={() => handleRoleSelect(selectedRole)} disabled={!selectedRole}>
+                  {selectedRole ? 'Создать аккаунт' : 'Выберите роль'}
+                </SubmitButton>
+
+                {/* Chips навигации */}
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <Chip
+                    isActive={currentStep === 0}
+                    onClick={() => setCurrentStep(0)}
+                    icon={<FaHome className="text-sm" />}
+                  >
+                    Приветствие
+                  </Chip>
+                  <Chip
+                    isActive={currentStep === 1}
+                    onClick={() => setCurrentStep(1)}
+                    icon={<FaTheaterMasks className="text-sm" />}
+                  >
+                    Роль
+                  </Chip>
+                  <Chip
+                    isActive={currentStep === 2}
+                    onClick={() => setCurrentStep(2)}
+                    icon={<FaTasks className="text-sm" />}
+                  >
+                    Задачи
+                  </Chip>
+                  <Chip
+                    isActive={currentStep === 3}
+                    onClick={() => setCurrentStep(3)}
+                    icon={<FaUser className="text-sm" />}
+                  >
+                    Профиль
+                  </Chip>
+                </div>
               </motion.div>
             )}
 
@@ -332,7 +310,7 @@ export default function Onboarding({ onRoleSelected }) {
                 transition={{ delay: 0.3 }}
                 className="text-center"
               >
-                <p className="text-gray-600 mb-6 leading-relaxed">
+                <p className="text-body text-accent-gray-dark mb-6 leading-relaxed text-sm px-4">
                   {currentStepData.description}
                 </p>
 
@@ -344,32 +322,38 @@ export default function Onboarding({ onRoleSelected }) {
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.4 + index * 0.1 }}
-                      className="flex items-center p-3 bg-gray-50 rounded-lg"
+                      className="flex items-center p-3 bg-secondary-bg rounded-card border border-accent-gray"
                     >
-                      <span className="text-minecraft-green mr-3">✨</span>
-                      <span className="text-gray-700">{feature}</span>
+                      <FaCheckCircle className="text-success-green mr-3 text-sm" />
+                      <span className="text-body text-sm text-text-black">{feature}</span>
                     </motion.div>
                   ))}
                 </div>
 
-                <div className="flex space-x-3">
-                  <button
+                <div className="flex space-x-4">
+                  <motion.button
                     onClick={handlePrev}
-                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                    className="flex-1 btn btn-primary flex items-center justify-center space-x-2"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                   >
-                    ← Назад
-                  </button>
-                  <button
-                    onClick={handleNext}
-                    className="flex-1 px-4 py-2 bg-minecraft-green text-white rounded-lg hover:bg-green-600 transition-colors"
+                    <FaArrowLeft className="text-sm" />
+                    <span>Назад</span>
+                  </motion.button>
+                  <motion.button
+                    onClick={currentStep === steps.length - 1 ? () => handleRoleSelect(selectedRole) : handleNext}
+                    className="flex-1 btn btn-success flex items-center justify-center space-x-2"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                   >
-                    {currentStep === steps.length - 1 ? 'Завершить' : 'Далее'} →
-                  </button>
+                    <span>{currentStep === steps.length - 1 ? 'Завершить' : 'Далее'}</span>
+                    {currentStep !== steps.length - 1 && <FaArrowRight className="text-sm" />}
+                  </motion.button>
                 </div>
 
                 <button
                   onClick={handleSkip}
-                  className="mt-4 text-sm text-gray-500 hover:text-gray-700 transition-colors"
+                  className="mt-4 text-body text-sm text-accent-gray-dark hover:text-text-black transition-colors underline"
                 >
                   Пропустить ознакомление
                 </button>
@@ -378,12 +362,12 @@ export default function Onboarding({ onRoleSelected }) {
           </div>
 
           {/* Progress indicators */}
-          <div className="px-6 pb-4 flex justify-center space-x-2">
+          <div className="px-6 pb-6 flex justify-center space-x-3">
             {steps.map((_, index) => (
               <motion.div
                 key={index}
                 className={`w-3 h-3 rounded-full ${
-                  index === currentStep ? 'bg-minecraft-green' : 'bg-gray-300'
+                  index === currentStep ? 'bg-success-green' : 'bg-accent-gray'
                 }`}
                 animate={index === currentStep ? {
                   scale: [1, 1.2, 1],

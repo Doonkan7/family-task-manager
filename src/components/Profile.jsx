@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import QRInvite from './QRInvite'
 import Invitations from './Invitations'
+import { FaUsers, FaHome, FaQrcode, FaLink, FaSignOutAlt, FaUserFriends, FaUserPlus } from 'react-icons/fa'
 
 export default function Profile() {
   const [user, setUser] = useState(null)
@@ -98,61 +99,26 @@ export default function Profile() {
   }
 
   const leaveFamily = async () => {
-    if (!window.confirm('Вы уверены, что хотите покинуть семью? Это создаст новую семью для вас.')) {
+    if (!window.confirm('Вы уверены, что хотите покинуть семью?')) {
       return
     }
 
     try {
       setIsLeavingFamily(true)
-      // Создаем новую семью
-      const { data: newFamily, error: familyError } = await supabase
-        .from('families')
-        .insert([{ family_name: `Семья ${user.email.split('@')[0]}` }])
-        .select()
-        .single()
-
-      if (familyError) throw familyError
-
-      // Обновляем family_id пользователя
+      // Убираем создание новой семьи - просто покидаем текущую
       const { error: updateError } = await supabase
         .from('users')
-        .update({ family_id: newFamily.family_id })
+        .update({ family_id: null })
         .eq('id', user.id)
 
       if (updateError) throw updateError
 
-      alert('Вы создали новую семью! Ваш новый код семьи: ' + newFamily.family_id)
+      alert('Вы покинули семью!')
       fetchUserData() // Обновляем данные
     } catch (error) {
       alert(`Ошибка: ${error.message}`)
     } finally {
       setIsLeavingFamily(false)
-    }
-  }
-
-  const createNewFamily = async () => {
-    try {
-      // Создаем новую семью
-      const { data: newFamily, error: familyError } = await supabase
-        .from('families')
-        .insert([{ family_name: `Семья ${user.email.split('@')[0]}` }])
-        .select()
-        .single()
-
-      if (familyError) throw familyError
-
-      // Обновляем family_id пользователя
-      const { error: updateError } = await supabase
-        .from('users')
-        .update({ family_id: newFamily.family_id })
-        .eq('id', user.id)
-
-      if (updateError) throw updateError
-
-      alert('Новая семья создана! Ваш код семьи: ' + newFamily.family_id)
-      fetchUserData() // Обновляем данные
-    } catch (error) {
-      alert(`Ошибка: ${error.message}`)
     }
   }
 
@@ -171,99 +137,186 @@ export default function Profile() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-4">
-      <h2 className="text-2xl font-pixel text-minecraft-green mb-6">Профиль семьи</h2>
-      
-      {family ? (
-        <div className="bg-white p-4 rounded-lg shadow mb-6">
-          <h3 className="text-xl font-semibold mb-2">Информация о семье</h3>
-          <p><strong>Название:</strong> {family.family_name}</p>
-          <p><strong>Код семьи:</strong> <code className="bg-gray-100 p-1 rounded">{family.family_id}</code></p>
-          <button
-            onClick={() => setShowQR(true)}
-            className="ml-2 px-3 py-1 bg-minecraft-blue text-white text-sm rounded hover:bg-blue-600"
+    <div className="min-h-screen bg-primary-bg">
+      <div className="max-w-2xl mx-auto p-4">
+        <motion.h1
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-heading text-3xl font-bold text-text-black text-center mb-8"
+        >
+          Профиль семьи
+        </motion.h1>
+
+        {family ? (
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="card mb-6"
           >
-            📱 QR-код
-          </button>
-          <button
-            onClick={() => setShowInvitations(true)}
-            className="ml-2 px-3 py-1 bg-purple-500 text-white text-sm rounded hover:bg-purple-600"
-          >
-            📨 Приглашения
-          </button>
-          <p className="mt-2 text-sm text-gray-600">
-            Поделитесь этим кодом с членами вашей семьи, чтобы они могли присоединиться.
-          </p>
-          
-          <button
-            onClick={leaveFamily}
-            disabled={isLeavingFamily}
-            className="mt-4 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50"
-          >
-            {isLeavingFamily ? 'Создание новой семьи...' : 'Покинуть семью и создать новую'}
-          </button>
-        </div>
-      ) : (
-        <div className="bg-white p-4 rounded-lg shadow mb-6">
-          <h3 className="text-xl font-semibold mb-2">У вас нет семьи</h3>
-          <p className="mb-4">Вы можете создать новую семью или присоединиться к существующей.</p>
-          
-          <button
-            onClick={createNewFamily}
-            className="px-4 py-2 bg-minecraft-green text-white rounded hover:bg-green-600 mr-4"
-          >
-            Создать новую семью
-          </button>
-        </div>
-      )}
-      
-      <div className="bg-white p-4 rounded-lg shadow mb-6">
-        <h3 className="text-xl font-semibold mb-2">Присоединиться к другой семье</h3>
-        <div className="flex">
-          <input
-            type="text"
-            value={newFamilyCode}
-            onChange={(e) => setNewFamilyCode(e.target.value)}
-            placeholder="Введите код семьи"
-            className="flex-1 p-2 border border-gray-300 rounded-l"
-          />
-          <button
-            onClick={joinFamily}
-            className="px-4 py-2 bg-minecraft-blue text-white rounded-r hover:bg-blue-600"
-          >
-            Присоединиться
-          </button>
-        </div>
-      </div>
-      
-      <div className="bg-white p-4 rounded-lg shadow">
-        <h3 className="text-xl font-semibold mb-4">Члены семьи</h3>
-        {familyMembers.length > 0 ? (
-          <ul>
-            {familyMembers.map(member => (
-              <li key={member.id} className="border-b py-2">
-                <p><strong>{member.email}</strong> ({member.role})</p>
-                <p className="text-sm text-gray-600">Телефон: {member.phone || 'не указан'}</p>
-              </li>
-            ))}
-          </ul>
+            <div className="flex items-center space-x-3 mb-4">
+              <FaUsers className="text-success-green text-xl" />
+              <h3 className="text-heading text-xl font-semibold text-text-black">
+                Информация о семье
+              </h3>
+            </div>
+            <div className="space-y-3 mb-4">
+              <div className="flex items-center space-x-3">
+                <FaHome className="text-accent-gray-dark" />
+                <p className="text-body text-text-black">
+                  <strong>Название:</strong> {family.family_name}
+                </p>
+              </div>
+              <div className="flex items-center space-x-3">
+                <FaQrcode className="text-accent-gray-dark" />
+                <p className="text-body text-text-black">
+                  <strong>Код семьи:</strong>
+                  <code className="bg-secondary-bg px-2 py-1 rounded-card border border-accent-gray ml-2">
+                    {family.family_id}
+                  </code>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 mb-4">
+              <motion.button
+                onClick={() => setShowQR(true)}
+                className="btn btn-primary flex items-center space-x-2"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <FaQrcode className="text-sm" />
+                <span>QR-код</span>
+              </motion.button>
+              <motion.button
+                onClick={() => setShowInvitations(true)}
+                className="btn btn-success flex items-center space-x-2"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <FaLink className="text-sm" />
+                <span>Приглашения</span>
+              </motion.button>
+            </div>
+
+            <p className="text-body text-sm text-accent-gray-dark mb-4 leading-relaxed">
+              Поделитесь этим кодом с членами вашей семьи, чтобы они могли присоединиться.
+            </p>
+
+            <motion.button
+              onClick={leaveFamily}
+              disabled={isLeavingFamily}
+              className="btn btn-error flex items-center space-x-2"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <FaSignOutAlt className="text-sm" />
+              <span>{isLeavingFamily ? 'Покидаем семью...' : 'Покинуть семью'}</span>
+            </motion.button>
+          </motion.div>
         ) : (
-          <p>В вашей семье пока нет других членов.</p>
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="card mb-6"
+          >
+            <div className="flex items-center space-x-3 mb-4">
+              <FaUserFriends className="text-accent-gray-dark text-xl" />
+              <h3 className="text-heading text-xl font-semibold text-text-black">
+                Присоединиться к семье
+              </h3>
+            </div>
+
+            <div className="space-y-4 mb-4">
+              <input
+                type="text"
+                value={newFamilyCode}
+                onChange={(e) => setNewFamilyCode(e.target.value)}
+                placeholder="Введите код семьи"
+                className="w-full px-4 py-3 border border-accent-gray bg-secondary-bg text-text-black text-body rounded-card focus:outline-none focus:ring-2 focus:ring-success-green focus:border-success-green transition-all duration-200"
+              />
+              <motion.button
+                onClick={joinFamily}
+                className="w-full btn btn-success flex items-center justify-center space-x-2"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <FaUserPlus className="text-sm" />
+                <span>Присоединиться</span>
+              </motion.button>
+            </div>
+
+            <p className="text-body text-sm text-accent-gray-dark leading-relaxed">
+              Введите код семьи, чтобы присоединиться к существующей семье.
+            </p>
+          </motion.div>
         )}
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="card"
+        >
+          <div className="flex items-center space-x-3 mb-4">
+            <FaUsers className="text-success-green text-xl" />
+            <h3 className="text-heading text-xl font-semibold text-text-black">
+              Члены семьи
+            </h3>
+          </div>
+
+          {familyMembers.length > 0 ? (
+            <div className="space-y-3">
+              {familyMembers.map(member => (
+                <motion.div
+                  key={member.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center justify-between p-3 bg-secondary-bg rounded-card border border-accent-gray"
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-success-green rounded-full flex items-center justify-center text-white font-semibold">
+                      {getInitials(member.email || 'U')}
+                    </div>
+                    <div>
+                      <p className="text-body font-medium text-text-black">
+                        {member.email}
+                      </p>
+                      <p className="text-body text-sm text-accent-gray-dark">
+                        {member.role === 'parent' ? 'Родитель' : 'Ребенок'}
+                      </p>
+                    </div>
+                  </div>
+                  {member.phone && (
+                    <div className="flex items-center space-x-2 text-body text-sm text-accent-gray-dark">
+                      <span>📱</span>
+                      <span>{member.phone}</span>
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <FaUsers className="text-4xl text-accent-gray-dark mx-auto mb-4" />
+              <p className="text-body text-accent-gray-dark">
+                В вашей семье пока нет других членов.
+              </p>
+            </div>
+          )}
+        </motion.div>
+
+        <QRInvite
+          userName={userData?.name || user?.email?.split('@')[0] || 'Пользователь'}
+          userAvatar={getInitials(userData?.name || user?.email?.split('@')[0] || 'П')}
+          familyBalance={familyBalance}
+          familyCode={family?.family_id}
+          isOpen={showQR}
+          user={user}
+          family={family}
+          onClose={() => setShowQR(false)}
+        />
+
+        {showInvitations && <Invitations />}
       </div>
-
-      <QRInvite
-        userName={userData?.name || user?.email?.split('@')[0] || 'Пользователь'}
-        userAvatar={getInitials(userData?.name || user?.email?.split('@')[0] || 'П')}
-        familyBalance={familyBalance}
-        familyCode={family?.family_id}
-        isOpen={showQR}
-        user={user}
-        family={family}
-        onClose={() => setShowQR(false)}
-      />
-
-      {showInvitations && <Invitations />}
     </div>
   )
 }

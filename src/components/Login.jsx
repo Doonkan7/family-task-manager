@@ -1,8 +1,18 @@
 /* jshint esversion: 9 */
 /* jshint ignore: start */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
+
+// Новые UI-компоненты аутентификации
+import AuthHeader from './auth/AuthHeader';
+import InputField from './auth/InputField';
+import PasswordField from './auth/PasswordField';
+import SubmitButton from './auth/SubmitButton';
+import AuthFooter from './auth/AuthFooter';
+
+// React Icons
+import { FaUser, FaChild, FaLink, FaQrcode, FaSignInAlt, FaRocket } from 'react-icons/fa';
 
 export default function Login() {
   const MotionDiv = motion.div;
@@ -12,10 +22,15 @@ export default function Login() {
   const [role, setRole] = useState('parent');
   const [isLogin, setIsLogin] = useState(true);
   const [, setIsParent] = useState(true);
-  const [familyCode, setFamilyCode] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState({ show: false, text: '', type: 'success' });
+
+  // Состояния для проверки email в реальном времени
+  const [emailStatus, setEmailStatus] = useState('idle'); // idle | checking | available | taken | unknown
+  const [emailError, setEmailError] = useState('');
+  const debounceRef = useRef(null);
 
   const showToast = (text, type = 'success', timeout = 5000) => {
     setToast({ show: true, text, type });
@@ -54,57 +69,42 @@ export default function Login() {
         if (!hasSession) {
           // Нет активной сессии: дальнейшие операции с БД невозможны (RLS). Сообщим пользователю и завершим.
           setMessage(
-            'Регистрация успешна! Проверьте email для подтверждения. ' +
-              (familyCode
-                ? 'После входа мы автоматически попытаемся присоединить вас к семье по указанному коду.'
-                : 'После входа мы создадим для вас новую семью (или сможете выбрать в профиле).')
+            'Регистрация успешна! Проверьте email для подтверждения. После входа мы создадим для вас новую семью.'
           )
           showToast('Мы отправили вам письмо с подтверждением. Проверьте вашу почту.')
           return
         }
 
-        // 3) Есть сессия: обновляем метаданные пользователя (role, requested_family_code, phone)
+        // 3) Есть сессия: обновляем метаданные пользователя (role, phone)
+        console.log('Login: setting role in metadata:', role)
+        console.log('Login: current user metadata before update:')
+        const { data: currentUser } = await supabase.auth.getUser()
+        console.log('Login: current user metadata:', currentUser?.user?.user_metadata)
+
         const { error: metaErr } = await supabase.auth.updateUser({
           data: {
             role,
-            requested_family_code: familyCode || null,
             phone: phone || null,
           },
         })
-        if (metaErr) throw metaErr
-
-        // 4) Создаем/проверяем семью и обновляем метаданные пользователя с family_id
-        let familyIdToUse = familyCode || null
-        let shouldCreateFamily = !familyCode
-
-        // Если указан код семьи, проверяем его существование
-        if (familyCode) {
-          const { data: familyData, error: familyError } = await supabase
-            .from('families')
-            .select('family_id')
-            .eq('family_id', familyCode)
-            .single()
-
-          if (familyError && familyError.code !== 'PGRST116') {
-            throw familyError
-          }
-
-          if (!familyData) {
-            shouldCreateFamily = true
-          }
+        if (metaErr) {
+          console.error('Login: updateUser metadata error:', metaErr)
+          throw metaErr
         }
 
-        // Если нужно создать семью
-        if (shouldCreateFamily) {
-          const { data: newFamily, error: newFamilyError } = await supabase
-            .from('families')
-            .insert([{ family_name: `Семья ${email.split('@')[0]}` }])
-            .select()
-            .single()
+        // Проверяем что метаданные обновились
+        const { data: updatedUser } = await supabase.auth.getUser()
+        console.log('Login: updated user metadata:', updatedUser?.user?.user_metadata)
 
-          if (newFamilyError) throw newFamilyError
-          familyIdToUse = newFamily.family_id
-        }
+        // 4) Создаем новую семью для пользователя
+        const { data: newFamily, error: newFamilyError } = await supabase
+          .from('families')
+          .insert([{ family_name: `Семья ${email.split('@')[0]}` }])
+          .select()
+          .single()
+
+        if (newFamilyError) throw newFamilyError
+        const familyIdToUse = newFamily.family_id
 
         // Обновляем метаданные пользователя с family_id
         const { error: updateError } = await supabase.auth.updateUser({
@@ -117,9 +117,14 @@ export default function Login() {
         if (updateError) throw updateError
 
         setMessage(
-          `Регистрация успешна! Ваш код семьи: ${familyIdToUse}. Проверьте email для подтверждения.`
+          'Регистрация успешна! Добро пожаловать в Family Task Manager!'
         )
-        showToast('Мы отправили вам письмо с подтверждением. Проверьте вашу почту.')
+        showToast('Регистрация успешна! Перенаправляем...')
+        
+        // Принудительно перезагружаем страницу для обновления состояния аутентификации
+        setTimeout(() => {
+          window.location.reload()
+        }, 2000)
       }
     } catch (error) {
       setMessage(`Ошибка: ${error.message}`);
@@ -130,142 +135,278 @@ export default function Login() {
     }
   };
 
+  // Мягкая проверка доступности email при регистрации (не блокирует при ошибке RLS)
+  useEffect(() => {
+    if (!email || isLogin) {
+      setEmailStatus('idle')
+      setEmailError('')
+      return
+    }
+    setEmailStatus('checking')
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(async () => {
+      try {
+        // Пытаемся найти email в пользовательской таблице
+        const { data, error } = await supabase
+          .from('users')
+          .select('email')
+          .eq('email', email)
+          .maybeSingle()
+        if (error) {
+          // Если RLS не пускает — не блокируем регистрацию
+          setEmailStatus('unknown')
+          setEmailError('')
+          return
+        }
+        if (data?.email) {
+          setEmailStatus('taken')
+          setEmailError('Email уже зарегистрирован')
+        } else {
+          setEmailStatus('available')
+          setEmailError('')
+        }
+      } catch (_e) {
+        setEmailStatus('unknown')
+        setEmailError('')
+      }
+    }, 400)
+    return () => debounceRef.current && clearTimeout(debounceRef.current)
+  }, [email, isLogin])
+
+  const handleForgotPassword = async () => {
+    try {
+      if (!email) {
+        setEmailError('Укажите email для восстановления')
+        return
+      }
+      setLoading(true)
+      const redirectTo = `${window.location.origin}`
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+      if (error) throw error
+      showToast('Мы отправили письмо для сброса пароля')
+    } catch (err) {
+      showToast(`Ошибка: ${err.message}`, 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'transparent' }}>
+    <div className="min-h-screen bg-primary-bg flex items-center justify-center p-4">
       {toast.show && (
-        <div
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded text-white shadow-lg"
-          style={{
-            position: 'fixed',
-            top: 16,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 9999,
-            padding: '10px 14px',
-            borderRadius: 8,
-            color: '#fff',
-            background: toast.type === 'success' ? '#16a34a' : '#dc2626',
-            boxShadow: '0 8px 20px rgba(0,0,0,0.15)'
-          }}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -20 }}
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-button text-white shadow-lg ${
+            toast.type === 'success' ? 'bg-success-green' : 'bg-error-red'
+          }`}
         >
           {toast.text}
-        </div>
+        </motion.div>
       )}
-      <MotionDiv 
-        initial={{ opacity: 0, y: 50 }}
+
+      <MotionDiv
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md"
-        style={{ maxWidth: 420, width: '100%', background: '#ffffff', padding: 24, borderRadius: 12, boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}
+        transition={{ duration: 0.5 }}
+        className="card w-full max-w-md"
       >
-        <h2 className="text-2xl font-pixel text-center mb-6 text-minecraft-green" style={{ fontFamily: '"Press Start 2P", "Courier New", monospace' }}>
-          {isLogin ? 'Вход' : 'Регистрация'}
-        </h2>
-        
+        {/* Header */}
+        <div className="text-center mb-6">
+          <motion.h1
+            className="text-heading text-2xl font-bold text-text-black mb-2"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            {isLogin ? 'Вход' : 'Регистрация'}
+          </motion.h1>
+          <motion.p
+            className="text-body text-accent-gray-dark"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+          >
+            {isLogin ? 'Добро пожаловать обратно!' : 'Создайте аккаунт для семьи'}
+          </motion.p>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email-input" className="block text-sm font-medium mb-1">Email</label>
-            <input
-              id="email-input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded"
-              required
-              disabled={loading}
-            />
-          </div>
-          
-          <div>
-            <label htmlFor="password-input" className="block text-sm font-medium mb-1">Пароль</label>
-            <input
-              id="password-input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded"
-              required
-              disabled={loading}
-            />
-          </div>
-          
+          <InputField
+            id="email-input"
+            label="EMAIL"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => { /* триггерим useEffect */ }}
+            placeholder="example@email.com"
+            disabled={loading}
+            required
+            icon="✉️"
+            error={!isLogin ? emailError : ''}
+          />
+
+          <PasswordField
+            id="password-input"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={loading}
+            required
+            showStrength={!isLogin}
+          />
+
           {!isLogin && (
             <>
-              <div>
-                <label htmlFor="phone-input" className="block text-sm font-medium mb-1">Телефон (опционально)</label>
-                <input
-                  id="phone-input"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded"
-                  disabled={loading}
-                />
-              </div>
-              
-              <div>
-                <label htmlFor="role-select" className="block text-sm font-medium mb-1">Роль</label>
-                <select
-                  id="role-select"
-                  value={role}
-                  onChange={(e) => {
-                    setRole(e.target.value)
-                    setIsParent(e.target.value === 'parent')
-                  }}
-                  className="w-full p-2 border border-gray-300 rounded"
-                  disabled={loading}
-                >
-                  <option value="parent">Родитель</option>
-                  <option value="child">Ребенок</option>
-                  <option value="opekun">Опекун</option>
-                  <option value="dyadya">Дядя</option>
-                  <option value="tetya">Тетя</option>
-                  <option value="brother">Брат</option>
-                  <option value="sister">Сестра</option>
-                </select>
-              </div>
-              
-              <div>
-                <label htmlFor="family-code-input" className="block text-sm font-medium mb-1">Код семьи (опционально)</label>
-                <input
-                  id="family-code-input"
-                  type="text"
-                  value={familyCode}
-                  onChange={(e) => setFamilyCode(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded"
-                  placeholder="Код семьи или оставьте пустым"
-                  disabled={loading}
-                />
-                <p className="text-sm text-gray-600 mt-1">
-                  Если вы первый в семье, оставьте поле пустым. Если кто-то уже зарегистрирован, попросите код семьи.
-                </p>
+              <InputField
+                id="phone-input"
+                label="ТЕЛЕФОН (ОПЦИОНАЛЬНО)"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+7 (999) 123-45-67"
+                disabled={loading}
+                icon="📱"
+              />
+
+              {/* Role Selection Cards */}
+              <div className="space-y-3">
+                <label className="block text-body font-medium text-text-black text-center mb-4">
+                  ВЫБЕРИТЕ СВОЮ РОЛЬ В СЕМЬЕ
+                </label>
+
+                <div className="grid grid-cols-1 gap-3">
+                  {/* Parent Role Card */}
+                  <motion.div
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`p-4 border-2 rounded-card cursor-pointer transition-all duration-200 ${
+                      role === 'parent'
+                        ? 'border-success-green bg-green-50 shadow-md'
+                        : 'border-accent-gray bg-secondary-bg hover:border-success-green hover:bg-green-25'
+                    }`}
+                    onClick={() => {
+                      setRole('parent')
+                      setIsParent(true)
+                    }}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center space-x-3">
+                        <FaUser className={`text-xl ${role === 'parent' ? 'text-success-green' : 'text-accent-gray-dark'}`} />
+                        <span className={`text-body font-semibold ${role === 'parent' ? 'text-success-green' : 'text-text-black'}`}>
+                          Я РОДИТЕЛЬ
+                        </span>
+                      </div>
+                      {role === 'parent' && (
+                        <div className="w-5 h-5 bg-success-green rounded-full flex items-center justify-center">
+                          <span className="text-white text-xs">✓</span>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-body text-sm text-accent-gray-dark leading-relaxed">
+                      Создавайте задачи, управляйте наградами
+                    </p>
+                  </motion.div>
+
+                  {/* Child Role Card */}
+                  <motion.div
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`p-4 border-2 rounded-card cursor-pointer transition-all duration-200 ${
+                      role === 'child'
+                        ? 'border-success-green bg-green-50 shadow-md'
+                        : 'border-accent-gray bg-secondary-bg hover:border-success-green hover:bg-green-25'
+                    }`}
+                    onClick={() => {
+                      setRole('child')
+                      setIsParent(false)
+                    }}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center space-x-3">
+                        <FaChild className={`text-xl ${role === 'child' ? 'text-success-green' : 'text-accent-gray-dark'}`} />
+                        <span className={`text-body font-semibold ${role === 'child' ? 'text-success-green' : 'text-text-black'}`}>
+                          Я РЕБЕНОК
+                        </span>
+                      </div>
+                      {role === 'child' && (
+                        <div className="w-5 h-5 bg-success-green rounded-full flex items-center justify-center">
+                          <span className="text-white text-xs">✓</span>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-body text-sm text-accent-gray-dark leading-relaxed">
+                      Выполняйте задачи, получайте награды
+                    </p>
+                  </motion.div>
+                </div>
+
+                {/* Invitation Options */}
+                <div className="mt-6 pt-4 border-t border-accent-gray">
+                  <p className="text-body text-sm text-accent-gray-dark text-center mb-4">
+                    Пригласить членов семьи:
+                  </p>
+                  <div className="flex space-x-3">
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="flex-1 btn btn-primary flex items-center justify-center space-x-2"
+                    >
+                      <FaLink className="text-sm" />
+                      <span className="text-xs">Ссылка</span>
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="flex-1 btn btn-primary flex items-center justify-center space-x-2"
+                    >
+                      <FaQrcode className="text-sm" />
+                      <span className="text-xs">QR-код</span>
+                    </motion.button>
+                  </div>
+                </div>
               </div>
             </>
           )}
-          
-          <button
-            type="submit"
-            className="w-full bg-minecraft-green text-white py-2 rounded font-pixel hover:bg-green-600 transition disabled:opacity-50"
-            disabled={loading}
-          >
-            {loading ? 'Загрузка...' : (isLogin ? 'Войти' : 'Зарегистрироваться')}
-          </button>
+
+          <SubmitButton loading={loading}>
+            <div className="flex items-center justify-center space-x-2">
+              {isLogin ? (
+                <>
+                  <FaSignInAlt />
+                  <span>ВОЙТИ</span>
+                </>
+              ) : (
+                <>
+                  <FaRocket />
+                  <span>НАЧАТЬ ПРИКЛЮЧЕНИЕ</span>
+                </>
+              )}
+            </div>
+          </SubmitButton>
         </form>
-        
+
         {message && (
-          <div className={`mt-4 p-2 rounded text-center ${message.includes('Ошибка') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
-            {message}
-          </div>
-        )}
-        
-        <div className="mt-4 text-center">
-          <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-minecraft-blue hover:underline"
-            disabled={loading}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`mt-4 p-3 rounded-button text-center text-body ${
+              message.includes('Ошибка')
+                ? 'bg-red-50 text-error-red border border-error-red'
+                : 'bg-green-50 text-success-green border border-success-green'
+            }`}
           >
-            {isLogin ? 'Нет аккаунта? Зарегистрируйтесь' : 'Уже есть аккаунт? Войдите'}
-          </button>
-        </div>
+            {message}
+          </motion.div>
+        )}
+
+        <AuthFooter
+          isLogin={isLogin}
+          onToggle={() => setIsLogin(!isLogin)}
+          onForgot={handleForgotPassword}
+        />
       </MotionDiv>
     </div>
   )
