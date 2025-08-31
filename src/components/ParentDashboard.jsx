@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
+import { FaChartBar, FaPlus, FaClock, FaGift } from 'react-icons/fa'
 
 // =========================================
 // ParentDashboard - ПАНЕЛЬ РОДИТЕЛЯ
@@ -26,10 +27,10 @@ const TASK_PRIORITY = {
 
 // Вкладки родительской панели
 const PARENT_TABS = {
-  overview: { id: 'overview', label: 'Обзор', icon: '📊' },
-  create: { id: 'create', label: 'Создать задачу', icon: '➕' },
-  pending: { id: 'pending', label: 'На проверке', icon: '⏳' },
-  rewards: { id: 'rewards', label: 'Управление наградами', icon: '🎁' }
+  overview: { id: 'overview', label: 'Обзор', icon: <FaChartBar className="text-blue-500" /> },
+  create: { id: 'create', label: 'Создать задачу', icon: <FaPlus className="text-green-500" /> },
+  pending: { id: 'pending', label: 'На проверке', icon: <FaClock className="text-orange-500" /> },
+  rewards: { id: 'rewards', label: 'Управление наградами', icon: <FaGift className="text-purple-500" /> }
 }
 
 function ParentDashboard() {
@@ -171,8 +172,8 @@ function ParentDashboard() {
   // Если нет доступа - показываем ошибку
   if (error && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="max-w-md mx-auto text-center">
           <div className="text-6xl mb-4">🚫</div>
           <h2 className="text-2xl font-pixel text-red-600 mb-4">
             Доступ запрещен
@@ -197,53 +198,54 @@ function ParentDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Заголовок */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 py-6">
-          <h1 className="text-3xl font-pixel text-minecraft-green mb-2">
-            👑 Панель родителя
-          </h1>
-          <p className="text-gray-600">
-            Управление задачами семьи • {familyChildren.length} детей
-          </p>
-        </div>
-      </div>
-
-      {/* Навигация по вкладкам */}
-      <div className="bg-white border-b">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="flex space-x-1">
-            {Object.values(PARENT_TABS).map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-3 text-sm font-medium rounded-t-lg transition-all ${
-                  activeTab === tab.id
-                    ? 'bg-minecraft-green text-white'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
-              >
-                {tab.icon} {tab.label}
-                {tab.id === 'pending' && pendingTasks.length > 0 && (
-                  <span className="ml-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full">
-                    {pendingTasks.length}
-                  </span>
-                )}
-              </button>
-            ))}
+      <div className="max-w-6xl mx-auto">
+        {/* Заголовок */}
+        <div className="bg-white shadow-sm">
+          <div className="max-w-6xl mx-auto px-4 py-6">
+            <h1 className="text-3xl font-pixel text-minecraft-green mb-2">
+              👑 Панель родителя
+            </h1>
+            <p className="text-gray-600">
+              Управление задачами семьи • {familyChildren.length} детей
+            </p>
           </div>
         </div>
-      </div>
 
-      {/* Контент вкладок */}
-      <div className="max-w-6xl mx-auto px-4 py-6">
-        {error && (
-          <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
-            {error}
+        {/* Навигация по вкладкам */}
+        <div className="bg-white border-b">
+          <div className="max-w-6xl mx-auto px-4">
+            <div className="flex space-x-1">
+              {Object.values(PARENT_TABS).map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-4 py-3 text-sm font-medium rounded-t-lg transition-all ${
+                    activeTab === tab.id
+                      ? 'bg-minecraft-green text-white'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                >
+                  {tab.icon} {tab.label}
+                  {tab.id === 'pending' && pendingTasks.length > 0 && (
+                    <span className="ml-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full">
+                      {pendingTasks.length}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
+        </div>
 
-        <AnimatePresence mode="wait">
+        {/* Контент вкладок */}
+        <div className="px-4 py-6">
+          {error && (
+            <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+              {error}
+            </div>
+          )}
+
+          <AnimatePresence mode="wait">
           {/* Вкладка: Обзор семьи */}
           {activeTab === 'overview' && (
             <motion.div
@@ -465,6 +467,7 @@ function ParentDashboard() {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </div>
     </div>
   )

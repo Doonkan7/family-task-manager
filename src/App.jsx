@@ -11,7 +11,6 @@ import Tasks from './components/Tasks'
 import ParentDashboard from './components/ParentDashboard'
 import RewardsShop from './components/RewardsShop'
 import Onboarding from './components/Onboarding'
-import Sky from './components/Sky'
 import FamilyTaskInterface from './components/FamilyTaskInterface'
 import Chip from './components/Chip'
 
@@ -44,7 +43,7 @@ function App() {
         // Если есть токены для подтверждения email
         if (accessToken && refreshToken && (type === 'signup' || type === 'invite')) {
           // Устанавливаем сессию с токенами
-          const { data, error: sessionError } = await supabase.auth.setSession({
+          const { error: sessionError } = await supabase.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken
           })
@@ -302,7 +301,6 @@ function App() {
   if (!session) {
     return (
       <>
-        <Sky />
         {showOnboarding ? (
           <Onboarding onRoleSelected={() => setShowOnboarding(false)} />
         ) : (
@@ -314,57 +312,66 @@ function App() {
 
   return (
     <>
-      <Sky />
       <div className="min-h-screen relative z-10">
         <header className="bg-secondary-bg shadow-sm border-b">
-          <div className="max-w-6xl mx-auto px-4 py-4">
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div className="flex justify-between items-center">
-              <h1 className="text-heading text-2xl font-bold text-text-black">
+              <h1 className="text-heading text-xl sm:text-2xl font-bold text-text-black">
                 Family Task Manager
               </h1>
-              <nav className="flex items-center space-x-3">
+              <nav className="flex items-center space-x-2 sm:space-x-3">
                 <button
                   onClick={() => setCurrentView('family-task')}
-                  className={`nav-item ${currentView === 'family-task' ? 'active' : ''}`}
+                  className={`nav-item text-xs sm:text-sm ${currentView === 'family-task' ? 'active' : ''}`}
+                  title="Домой"
                 >
-                  🏠 Домой
+                  <span className="hidden sm:inline">🏠 Домой</span>
+                  <span className="sm:hidden">🏠</span>
                 </button>
 
                 <button
                   onClick={() => setCurrentView('tasks')}
-                  className={`nav-item ${currentView === 'tasks' ? 'active' : ''}`}
+                  className={`nav-item text-xs sm:text-sm ${currentView === 'tasks' ? 'active' : ''}`}
+                  title={userProfile?.role === 'parent' ? 'Задачи детей' : 'Мои задачи'}
                 >
-                  {userProfile?.role === 'parent' ? '👶 Задачи детей' : '📋 Мои задачи'}
+                  <span className="hidden sm:inline">{userProfile?.role === 'parent' ? '👶 Задачи детей' : '📋 Мои задачи'}</span>
+                  <span className="sm:hidden">{userProfile?.role === 'parent' ? '👶' : '📋'}</span>
                 </button>
 
                 {userProfile?.role === 'parent' && (
                   <button
                     onClick={() => setCurrentView('parent')}
-                    className={`nav-item ${currentView === 'parent' ? 'active' : ''}`}
+                    className={`nav-item text-xs sm:text-sm ${currentView === 'parent' ? 'active' : ''}`}
+                    title="Управление"
                   >
-                    👑 Управление
+                    <span className="hidden sm:inline">👑 Управление</span>
+                    <span className="sm:hidden">👑</span>
                   </button>
                 )}
 
                 <button
                   onClick={() => setCurrentView('profile')}
-                  className={`nav-item ${currentView === 'profile' ? 'active' : ''}`}
+                  className={`nav-item text-xs sm:text-sm ${currentView === 'profile' ? 'active' : ''}`}
+                  title="Профиль"
                 >
-                  👤 Профиль
+                  <span className="hidden sm:inline">👤 Профиль</span>
+                  <span className="sm:hidden">👤</span>
                 </button>
 
                 <button
                   onClick={handleLogout}
-                  className="nav-item text-red-600 hover:bg-red-50"
+                  className="nav-item text-xs sm:text-sm text-red-600 hover:bg-red-50"
+                  title="Выйти"
                 >
-                  🚪 Выйти
+                  <span className="hidden sm:inline">🚪 Выйти</span>
+                  <span className="sm:hidden">🚪</span>
                 </button>
               </nav>
             </div>
           </div>
         </header>
 
-        <main className="max-w-6xl mx-auto px-4 py-6">
+        <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {currentView === 'family-task' ? (
             <FamilyTaskInterface user={userProfile} family={{ name: 'Наша семья' }} />
           ) : currentView === 'tasks' ? (

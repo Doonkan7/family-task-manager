@@ -216,7 +216,7 @@ export default function Onboarding({ onRoleSelected }) {
 
                 <motion.button
                   onClick={handleNext}
-                  className="btn btn-success flex items-center space-x-2"
+                  className="btn btn-success flex items-center justify-center space-x-2 w-full max-w-xs mx-auto"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >

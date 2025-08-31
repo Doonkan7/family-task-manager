@@ -12,14 +12,15 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
+import { FaTrophy, FaHands, FaList, FaCalendarDay } from 'react-icons/fa'
 import Chip, { NavigationChip } from './Chip'
 
 export default function ChipContainer({ onFilterChange, activeFilter }) {
   const navigationItems = [
-    { id: 'achievements', label: 'ДОСТИЖЕНИЯ', icon: '🏆' },
-    { id: 'thanks', label: 'БЛАГОДАРНОСТИ', icon: '🙏' },
-    { id: 'all-tasks', label: 'ВСЕ ЗАДАЧИ', icon: '📋' },
-    { id: 'today', label: 'СЕГОДНЯ', icon: '📅' }
+    { id: 'achievements', label: 'ДОСТИЖЕНИЯ', icon: <FaTrophy className="text-sm" /> },
+    { id: 'thanks', label: 'БЛАГОДАРНОСТИ', icon: <FaHands className="text-sm" /> },
+    { id: 'all-tasks', label: 'ВСЕ ЗАДАЧИ', icon: <FaList className="text-sm" /> },
+    { id: 'today', label: 'СЕГОДНЯ', icon: <FaCalendarDay className="text-sm" /> }
   ]
 
   const handleChipClick = (chipId) => {

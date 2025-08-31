@@ -210,7 +210,7 @@ export default function Login() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="card w-full max-w-md"
+        className="card w-full max-w-md mx-4"
       >
         {/* Header */}
         <div className="text-center mb-6">

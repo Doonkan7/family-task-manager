@@ -372,7 +372,7 @@ export default function FamilyTaskInterface({ user, family }) {
 
   return (
     <div className="min-h-screen bg-primary-bg">
-      <div className="max-w-md mx-auto bg-secondary-bg min-h-screen shadow-lg">
+      <div className="w-full max-w-sm sm:max-w-md lg:max-w-2xl xl:max-w-4xl 2xl:max-w-5xl mx-auto bg-secondary-bg min-h-screen shadow-lg">
         {/* Заголовок приложения */}
         <HeaderComponent />
 

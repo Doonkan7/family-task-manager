@@ -203,8 +203,8 @@ function RewardsShop() {
 
   if (error && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="max-w-md mx-auto text-center">
           <div className="text-6xl mb-4">🚫</div>
           <h2 className="text-2xl font-pixel text-red-600 mb-4">
             Доступ запрещен
@@ -217,8 +217,8 @@ function RewardsShop() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="max-w-md mx-auto text-center">
           <div className="text-6xl mb-4 animate-spin">🛒</div>
           <p className="text-gray-600">Загружаем магазин наград...</p>
         </div>
@@ -228,162 +228,164 @@ function RewardsShop() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Заголовок */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 py-6">
-          <h1 className="text-3xl font-pixel text-minecraft-green mb-2">
-            🛒 Магазин наград
-          </h1>
-          <p className="text-gray-600">
-            Обменяй заработанные звездочки на крутые награды!
-          </p>
+      <div className="max-w-6xl mx-auto">
+        {/* Заголовок */}
+        <div className="bg-white shadow-sm">
+          <div className="max-w-6xl mx-auto px-4 py-6">
+            <h1 className="text-3xl font-pixel text-minecraft-green mb-2">
+              🛒 Магазин наград
+            </h1>
+            <p className="text-gray-600">
+              Обменяй заработанные звездочки на крутые награды!
+            </p>
+          </div>
         </div>
-      </div>
 
-      {/* Баланс пользователя */}
-      <div className="bg-white border-b">
-        <div className="max-w-6xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Твой баланс:</h2>
-            <div className="flex space-x-4">
-              <div className="flex items-center bg-yellow-100 px-3 py-1 rounded-full">
-                <span className="text-yellow-800 font-semibold">⭐ {userBalance.total_stars || 0}</span>
-              </div>
-              <div className="flex items-center bg-green-100 px-3 py-1 rounded-full">
-                <span className="text-green-800 font-semibold">💰 {userBalance.total_money || 0}₽</span>
-              </div>
-              <div className="flex items-center bg-blue-100 px-3 py-1 rounded-full">
-                <span className="text-blue-800 font-semibold">🎮 {userBalance.total_screen_time || 0}мин</span>
+        {/* Баланс пользователя */}
+        <div className="bg-white border-b">
+          <div className="max-w-6xl mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Твой баланс:</h2>
+              <div className="flex space-x-4">
+                <div className="flex items-center bg-yellow-100 px-3 py-1 rounded-full">
+                  <span className="text-yellow-800 font-semibold">⭐ {userBalance.total_stars || 0}</span>
+                </div>
+                <div className="flex items-center bg-green-100 px-3 py-1 rounded-full">
+                  <span className="text-green-800 font-semibold">💰 {userBalance.total_money || 0}₽</span>
+                </div>
+                <div className="flex items-center bg-blue-100 px-3 py-1 rounded-full">
+                  <span className="text-blue-800 font-semibold">🎮 {userBalance.total_screen_time || 0}мин</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Фильтры по категориям */}
-      <div className="bg-white border-b">
-        <div className="max-w-6xl mx-auto px-4 py-4">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setSelectedCategory('all')}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                selectedCategory === 'all'
-                  ? 'bg-minecraft-green text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              Все награды
-            </button>
-            {Object.entries(REWARD_CATEGORIES).map(([key, category]) => (
+        {/* Фильтры по категориям */}
+        <div className="bg-white border-b">
+          <div className="max-w-6xl mx-auto px-4 py-4">
+            <div className="flex flex-wrap gap-2">
               <button
-                key={key}
-                onClick={() => setSelectedCategory(key)}
+                onClick={() => setSelectedCategory('all')}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                  selectedCategory === key
+                  selectedCategory === 'all'
                     ? 'bg-minecraft-green text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
               >
-                {category.icon} {category.label}
+                Все награды
               </button>
-            ))}
+              {Object.entries(REWARD_CATEGORIES).map(([key, category]) => (
+                <button
+                  key={key}
+                  onClick={() => setSelectedCategory(key)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                    selectedCategory === key
+                      ? 'bg-minecraft-green text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {category.icon} {category.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Список наград */}
-      <div className="max-w-6xl mx-auto px-4 py-6">
-        {error && (
-          <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
-            {error}
-            <button
-              onClick={() => setError(null)}
-              className="ml-2 text-red-500 hover:text-red-700"
-            >
-              ✕
-            </button>
-          </div>
-        )}
+        {/* Список наград */}
+        <div className="max-w-6xl mx-auto px-4 py-6">
+          {error && (
+            <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+              {error}
+              <button
+                onClick={() => setError(null)}
+                className="ml-2 text-red-500 hover:text-red-700"
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
-        {filteredRewards.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="text-6xl mb-4">🎁</div>
-            <h3 className="text-xl font-pixel text-minecraft-green mb-2">
-              {selectedCategory === 'all' ? 'Наград пока нет' : 'В этой категории наград нет'}
-            </h3>
-            <p className="text-gray-600">
-              {selectedCategory === 'all'
-                ? 'Родители еще не добавили награды в магазин'
-                : 'Попробуй выбрать другую категорию'
-              }
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <AnimatePresence>
-              {filteredRewards.map(reward => {
-                const category = REWARD_CATEGORIES[reward.category] || REWARD_CATEGORIES.general
-                const canAfford = canAffordReward(reward)
-                const isPurchasing = purchaseLoading === reward.id
+          {filteredRewards.length === 0 ? (
+            <div className="text-center py-12">
+              <div className="text-6xl mb-4">🎁</div>
+              <h3 className="text-xl font-pixel text-minecraft-green mb-2">
+                {selectedCategory === 'all' ? 'Наград пока нет' : 'В этой категории наград нет'}
+              </h3>
+              <p className="text-gray-600">
+                {selectedCategory === 'all'
+                  ? 'Родители еще не добавили награды в магазин'
+                  : 'Попробуй выбрать другую категорию'
+                }
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <AnimatePresence>
+                {filteredRewards.map(reward => {
+                  const category = REWARD_CATEGORIES[reward.category] || REWARD_CATEGORIES.general
+                  const canAfford = canAffordReward(reward)
+                  const isPurchasing = purchaseLoading === reward.id
 
-                return (
-                  <motion.div
-                    key={reward.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className={`bg-white rounded-lg shadow-lg border-2 overflow-hidden ${
-                      canAfford ? 'border-green-200' : 'border-gray-200'
-                    }`}
-                  >
-                    {/* Заголовок награды */}
-                    <div className="p-4 bg-gradient-to-r from-minecraft-green to-green-500 text-white">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-lg font-semibold">{reward.title}</h3>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${category.color}`}>
-                          {category.icon}
-                        </span>
-                      </div>
-                      <p className="text-sm opacity-90">{reward.description}</p>
-                    </div>
-
-                    {/* Стоимость */}
-                    <div className="p-4">
-                      <div className="text-sm text-gray-600 mb-3">Стоимость:</div>
-                      <div className="flex items-center space-x-2 mb-4">
-                        {reward.cost_stars > 0 && (
-                          <div className="flex items-center bg-yellow-100 px-2 py-1 rounded">
-                            <span className="text-yellow-800 text-sm">⭐ {reward.cost_stars}</span>
-                          </div>
-                        )}
-                        {reward.cost_money > 0 && (
-                          <div className="flex items-center bg-green-100 px-2 py-1 rounded">
-                            <span className="text-green-800 text-sm">💰 {reward.cost_money}₽</span>
-                          </div>
-                        )}
+                  return (
+                    <motion.div
+                      key={reward.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      className={`bg-white rounded-lg shadow-lg border-2 overflow-hidden ${
+                        canAfford ? 'border-green-200' : 'border-gray-200'
+                      }`}
+                    >
+                      {/* Заголовок награды */}
+                      <div className="p-4 bg-gradient-to-r from-minecraft-green to-green-500 text-white">
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="text-lg font-semibold">{reward.title}</h3>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${category.color}`}>
+                            {category.icon}
+                          </span>
+                        </div>
+                        <p className="text-sm opacity-90">{reward.description}</p>
                       </div>
 
-                      {/* Кнопка покупки */}
-                      <button
-                        onClick={() => purchaseReward(reward.id)}
-                        disabled={!canAfford || isPurchasing}
-                        className={`w-full py-2 px-4 rounded-lg font-semibold transition-colors ${
-                          canAfford
-                            ? 'bg-minecraft-green text-white hover:bg-green-600 disabled:opacity-50'
-                            : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                        }`}
-                      >
-                        {isPurchasing ? '🔄 Покупаем...' :
-                         canAfford ? '🛒 Купить награду' : '❌ Недостаточно средств'}
-                      </button>
-                    </div>
-                  </motion.div>
-                )
-              })}
-            </AnimatePresence>
-          </div>
-        )}
+                      {/* Стоимость */}
+                      <div className="p-4">
+                        <div className="text-sm text-gray-600 mb-3">Стоимость:</div>
+                        <div className="flex items-center space-x-2 mb-4">
+                          {reward.cost_stars > 0 && (
+                            <div className="flex items-center bg-yellow-100 px-2 py-1 rounded">
+                              <span className="text-yellow-800 text-sm">⭐ {reward.cost_stars}</span>
+                            </div>
+                          )}
+                          {reward.cost_money > 0 && (
+                            <div className="flex items-center bg-green-100 px-2 py-1 rounded">
+                              <span className="text-green-800 text-sm">💰 {reward.cost_money}₽</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Кнопка покупки */}
+                        <button
+                          onClick={() => purchaseReward(reward.id)}
+                          disabled={!canAfford || isPurchasing}
+                          className={`w-full py-2 px-4 rounded-lg font-semibold transition-colors ${
+                            canAfford
+                              ? 'bg-minecraft-green text-white hover:bg-green-600 disabled:opacity-50'
+                              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          }`}
+                        >
+                          {isPurchasing ? '🔄 Покупаем...' :
+                           canAfford ? '🛒 Купить награду' : '❌ Недостаточно средств'}
+                        </button>
+                      </div>
+                    </motion.div>
+                  )
+                })}
+              </AnimatePresence>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
