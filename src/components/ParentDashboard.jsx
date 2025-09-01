@@ -1,9 +1,8 @@
-/* jshint esversion: 9 */
-/* jshint ignore: start */
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
-import { FaChartBar, FaPlus, FaClock, FaGift } from 'react-icons/fa'
+import { FaChartBar, FaPlus, FaClock, FaGift, FaHome } from 'react-icons/fa'
+import Analytics from './Analytics'
 
 // =========================================
 // ParentDashboard - ПАНЕЛЬ РОДИТЕЛЯ
@@ -20,17 +19,18 @@ const TASK_STATUS = {
 
 // Константы приоритетов задач
 const TASK_PRIORITY = {
-  low: { label: 'Низкий', color: 'text-green-600', bg: 'bg-green-100', icon: '🟢' },
-  medium: { label: 'Средний', color: 'text-yellow-600', bg: 'bg-yellow-100', icon: '🟡' },
-  high: { label: 'Высокий', color: 'text-red-600', bg: 'bg-red-100', icon: '🔴' }
+  low: { label: 'Низкий', color: 'text-green-600', bg: 'bg-green-100', icon: '✅' },
+  medium: { label: 'Средний', color: 'text-yellow-600', bg: 'bg-yellow-100', icon: '⚠️' },
+  high: { label: 'Высокий', color: 'text-red-600', bg: 'bg-red-100', icon: '❌' }
 }
 
 // Вкладки родительской панели
 const PARENT_TABS = {
-  overview: { id: 'overview', label: 'Обзор', icon: <FaChartBar className="text-blue-500" /> },
+  overview: { id: 'overview', label: 'Обзор', icon: <FaHome className="text-blue-500" /> },
   create: { id: 'create', label: 'Создать задачу', icon: <FaPlus className="text-green-500" /> },
   pending: { id: 'pending', label: 'На проверке', icon: <FaClock className="text-orange-500" /> },
-  rewards: { id: 'rewards', label: 'Управление наградами', icon: <FaGift className="text-purple-500" /> }
+  rewards: { id: 'rewards', label: 'Управление наградами', icon: <FaGift className="text-purple-500" /> },
+  analytics: { id: 'analytics', label: 'Аналитика', icon: <FaChartBar className="text-blue-500" /> }
 }
 
 function ParentDashboard() {
@@ -42,7 +42,7 @@ function ParentDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // Состояние для создания новой задачи
+  // Состояние для новой задачи
   const [newTask, setNewTask] = useState({
     title: '',
     description: '',
@@ -54,6 +54,15 @@ function ParentDashboard() {
       money: 0,
       screen_time: 0
     }
+  })
+
+  // Состояние для новой награды
+  const [newReward, setNewReward] = useState({
+    title: '',
+    description: '',
+    cost_stars: 0,
+    cost_money: 0,
+    category: 'general'
   })
 
   /**
@@ -169,31 +178,95 @@ function ParentDashboard() {
     }
   }, [user])
 
-  // Если нет доступа - показываем ошибку
-  if (error && !user) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="max-w-md mx-auto text-center">
-          <div className="text-6xl mb-4">🚫</div>
-          <h2 className="text-2xl font-pixel text-red-600 mb-4">
-            Доступ запрещен
-          </h2>
-          <p className="text-gray-600">{error}</p>
-        </div>
-      </div>
-    )
+  // Функция подтверждения выполнения задачи
+  const confirmTask = async (taskId) => {
+    try {
+      // Получаем детали задачи
+      const task = pendingTasks.find(t => t.id === taskId)
+      if (!task) return
+
+      // Обновляем статус задачи на 'confirmed'
+      const { error: updateError } = await supabase
+        .from('tasks')
+        .update({ status: 'confirmed' })
+        .eq('id', taskId)
+      if (updateError) throw updateError
+
+      // Получаем или создаем баланс пользователя
+      let { data: balance, error: balanceError } = await supabase
+        .from('user_balances')
+        .select('*')
+        .eq('user_id', task.assigned_to)
+        .single()
+
+      if (balanceError && balanceError.code === 'PGRST116') {
+        // Баланс не существует, создаем его
+        const { data: newBalance, error: insertError } = await supabase
+          .from('user_balances')
+          .insert([{
+            user_id: task.assigned_to,
+            total_stars: 0,
+            total_money: 0,
+            total_screen_time: 0
+          }])
+          .select('*')
+          .single()
+        if (insertError) throw insertError
+        balance = newBalance
+      } else if (balanceError) {
+        throw balanceError
+      }
+
+      // Обновляем баланс
+      const rewardStars = task.reward_coins || 0
+      const { error: balanceUpdateError } = await supabase
+        .from('user_balances')
+        .update({
+          total_stars: balance.total_stars + rewardStars
+        })
+        .eq('user_id', task.assigned_to)
+      if (balanceUpdateError) throw balanceUpdateError
+
+      // Добавляем в историю
+      const { error: historyError } = await supabase
+        .from('history')
+        .insert([{
+          user_id: task.assigned_to,
+          family_id: user.family_id,
+          transaction_type: 'task_completion',
+          stars_change: rewardStars,
+          description: `Завершение задачи: ${task.title}`
+        }])
+      if (historyError) throw historyError
+
+      // Перезагружаем задачи на проверке
+      await loadPendingTasks()
+
+      alert(`Задача подтверждена! Ребенок получил ${rewardStars} звезд.`)
+    } catch (error) {
+      console.error('Ошибка подтверждения задачи:', error)
+      setError('Ошибка при подтверждении задачи')
+    }
   }
 
-  // Индикатор загрузки
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-6xl mb-4 animate-spin">⚙️</div>
-          <p className="text-gray-600">Загрузка панели управления...</p>
-        </div>
-      </div>
-    )
+  // Функция отклонения задачи
+  const rejectTask = async (taskId) => {
+    try {
+      // Обновляем статус задачи на 'rejected'
+      const { error } = await supabase
+        .from('tasks')
+        .update({ status: 'rejected' })
+        .eq('id', taskId)
+      if (error) throw error
+
+      // Перезагружаем задачи на проверке
+      await loadPendingTasks()
+
+      alert('Задача отклонена.')
+    } catch (error) {
+      console.error('Ошибка отклонения задачи:', error)
+      setError('Ошибка при отклонении задачи')
+    }
   }
 
   return (
@@ -427,10 +500,16 @@ function ParentDashboard() {
                         Выполнил: {task.assigned_user?.email}
                       </p>
                       <div className="flex justify-end space-x-3 mt-4">
-                        <button className="px-4 py-2 border border-red-300 text-red-700 rounded-md hover:bg-red-50">
+                        <button
+                          onClick={() => rejectTask(task.id)}
+                          className="px-4 py-2 border border-red-300 text-red-700 rounded-md hover:bg-red-50"
+                        >
                           ❌ Отклонить
                         </button>
-                        <button className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                        <button
+                          onClick={() => confirmTask(task.id)}
+                          className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+                        >
                           ✅ Подтвердить
                         </button>
                       </div>
@@ -454,15 +533,93 @@ function ParentDashboard() {
                   🎁 Управление наградами семьи
                 </h2>
 
-                <div className="text-center py-12">
-                  <div className="text-6xl mb-4">🎁</div>
-                  <h3 className="text-xl font-pixel text-minecraft-green mb-2">
-                    Система наград
-                  </h3>
-                  <p className="text-gray-600">
-                    Функционал управления наградами в разработке
-                  </p>
-                </div>
+                {/* Форма добавления награды */}
+                <form onSubmit={addReward} className="bg-white p-6 rounded-lg shadow">
+                  <h3 className="text-lg font-semibold mb-4">Добавить новую награду</h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Название награды *
+                      </label>
+                      <input
+                        type="text"
+                        value={newReward.title}
+                        onChange={(e) => setNewReward(prev => ({ ...prev, title: e.target.value }))}
+                        placeholder="Например: Дополнительное время на планшете"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-minecraft-green"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Категория
+                      </label>
+                      <select
+                        value={newReward.category}
+                        onChange={(e) => setNewReward(prev => ({ ...prev, category: e.target.value }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-minecraft-green"
+                      >
+                        <option value="general">Общее</option>
+                        <option value="toy">Игрушки</option>
+                        <option value="activity">Активности</option>
+                        <option value="privilege">Привилегии</option>
+                        <option value="treat">Угощения</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Описание
+                    </label>
+                    <textarea
+                      value={newReward.description}
+                      onChange={(e) => setNewReward(prev => ({ ...prev, description: e.target.value }))}
+                      placeholder="Подробное описание награды"
+                      rows="3"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-minecraft-green"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Стоимость в звездах
+                      </label>
+                      <input
+                        type="number"
+                        value={newReward.cost_stars}
+                        onChange={(e) => setNewReward(prev => ({ ...prev, cost_stars: parseInt(e.target.value) || 0 }))}
+                        min="0"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-minecraft-green"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Стоимость в рублях
+                      </label>
+                      <input
+                        type="number"
+                        value={newReward.cost_money}
+                        onChange={(e) => setNewReward(prev => ({ ...prev, cost_money: parseInt(e.target.value) || 0 }))}
+                        min="0"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-minecraft-green"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end mt-6">
+                    <button
+                      type="submit"
+                      className="px-6 py-2 bg-minecraft-green text-white rounded-md hover:bg-green-600 transition-colors"
+                    >
+                      ➕ Добавить награду
+                    </button>
+                  </div>
+                </form>
               </div>
             </motion.div>
           )}

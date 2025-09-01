@@ -1,4 +1,5 @@
 // Скрипт для выполнения SQL схемы в Supabase
+import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
@@ -28,7 +29,7 @@ async function executeSchema() {
     console.log('🚀 Выполнение схемы базы данных...')
 
     // Читаем SQL файл
-    const sqlPath = join(__dirname, '..', 'database-schema.sql')
+    const sqlPath = join(__dirname, 'database-schema.sql')
     const sqlContent = readFileSync(sqlPath, 'utf8')
 
     // Разбиваем на отдельные команды

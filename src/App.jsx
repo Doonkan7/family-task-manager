@@ -13,6 +13,15 @@ import RewardsShop from './components/RewardsShop'
 import Onboarding from './components/Onboarding'
 import FamilyTaskInterface from './components/FamilyTaskInterface'
 import Chip from './components/Chip'
+import Notification from './components/Notification'
+import { NotificationProvider } from './contexts/NotificationContext'
+import { requestNotificationPermission } from './utils/notifications'
+
+// Новые компоненты интерфейса
+import SidebarNavigation from './components/SidebarNavigation'
+import AppHeader from './components/AppHeader'
+import MainContentArea from './components/MainContentArea'
+import FloatingActionButton from './components/FloatingActionButton'
 
 const { NavigationChip } = Chip
 
@@ -159,9 +168,8 @@ function App() {
         const { data: existing, error: selErr } = await supabase
           .from('users')
           .select('*')
-          .eq('email', email)
-          .maybeSingle()
-
+          .eq('id', session?.user?.id)
+          .single()
         if (selErr) {
           // If RLS denies select, just exit silently
           return
@@ -277,113 +285,68 @@ function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-primary-bg">
-        <motion.div
-          className="card text-center max-w-md mx-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
+      <NotificationProvider>
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <motion.div
-            className="text-4xl mb-4"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+            className="bg-white rounded-2xl shadow-xl p-8 text-center max-w-md mx-4"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
           >
-            🔄
+            <motion.div
+              className="text-6xl mb-4"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+            >
+              🔄
+            </motion.div>
+            <h1 className="text-2xl font-pixel text-gray-900 mb-2">Загрузка...</h1>
+            <p className="text-gray-600">Подготовка приложения</p>
           </motion.div>
-          <h1 className="text-heading text-xl mb-2">Загрузка...</h1>
-          <p className="text-body text-gray-600">Подготовка приложения</p>
-        </motion.div>
-      </div>
+        </div>
+      </NotificationProvider>
     )
   }
 
   if (!session) {
     return (
-      <>
+      <NotificationProvider>
         {showOnboarding ? (
           <Onboarding onRoleSelected={() => setShowOnboarding(false)} />
         ) : (
           <Login />
         )}
-      </>
+      </NotificationProvider>
     )
   }
 
   return (
-    <>
-      <div className="min-h-screen relative z-10">
-        <header className="bg-secondary-bg shadow-sm border-b">
-          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div className="flex justify-between items-center">
-              <h1 className="text-heading text-xl sm:text-2xl font-bold text-text-black">
-                Family Task Manager
-              </h1>
-              <nav className="flex items-center space-x-2 sm:space-x-3">
-                <button
-                  onClick={() => setCurrentView('family-task')}
-                  className={`nav-item text-xs sm:text-sm ${currentView === 'family-task' ? 'active' : ''}`}
-                  title="Домой"
-                >
-                  <span className="hidden sm:inline">🏠 Домой</span>
-                  <span className="sm:hidden">🏠</span>
-                </button>
+    <NotificationProvider>
+      <div className="min-h-screen flex bg-gray-50">
+        {/* Боковая панель навигации */}
+        <SidebarNavigation />
 
-                <button
-                  onClick={() => setCurrentView('tasks')}
-                  className={`nav-item text-xs sm:text-sm ${currentView === 'tasks' ? 'active' : ''}`}
-                  title={userProfile?.role === 'parent' ? 'Задачи детей' : 'Мои задачи'}
-                >
-                  <span className="hidden sm:inline">{userProfile?.role === 'parent' ? '👶 Задачи детей' : '📋 Мои задачи'}</span>
-                  <span className="sm:hidden">{userProfile?.role === 'parent' ? '👶' : '📋'}</span>
-                </button>
+        {/* Основной контент */}
+        <div className="flex-1 flex flex-col">
+          {/* Шапка приложения */}
+          <AppHeader
+            completedTasks={5}
+            totalTasks={12}
+          />
 
-                {userProfile?.role === 'parent' && (
-                  <button
-                    onClick={() => setCurrentView('parent')}
-                    className={`nav-item text-xs sm:text-sm ${currentView === 'parent' ? 'active' : ''}`}
-                    title="Управление"
-                  >
-                    <span className="hidden sm:inline">👑 Управление</span>
-                    <span className="sm:hidden">👑</span>
-                  </button>
-                )}
+          {/* Основная область контента */}
+          <MainContentArea />
 
-                <button
-                  onClick={() => setCurrentView('profile')}
-                  className={`nav-item text-xs sm:text-sm ${currentView === 'profile' ? 'active' : ''}`}
-                  title="Профиль"
-                >
-                  <span className="hidden sm:inline">👤 Профиль</span>
-                  <span className="sm:hidden">👤</span>
-                </button>
-
-                <button
-                  onClick={handleLogout}
-                  className="nav-item text-xs sm:text-sm text-red-600 hover:bg-red-50"
-                  title="Выйти"
-                >
-                  <span className="hidden sm:inline">🚪 Выйти</span>
-                  <span className="sm:hidden">🚪</span>
-                </button>
-              </nav>
-            </div>
-          </div>
-        </header>
-
-        <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {currentView === 'family-task' ? (
-            <FamilyTaskInterface user={userProfile} family={{ name: 'Наша семья' }} />
-          ) : currentView === 'tasks' ? (
-            <Tasks />
-          ) : currentView === 'parent' ? (
-            <ParentDashboard />
-          ) : (
-            <Profile />
-          )}
-        </main>
+          {/* Плавающая кнопка добавления */}
+          <FloatingActionButton
+            onClick={() => {
+              // Обработка добавления новой задачи
+              console.log('Добавление новой задачи')
+            }}
+          />
+        </div>
       </div>
-    </>
+    </NotificationProvider>
   )
 }
 

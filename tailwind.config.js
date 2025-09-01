@@ -8,18 +8,19 @@ module.exports = {
     extend: {
       colors: {
         // Основные цвета нового дизайна
-        'primary-bg': '#E8EFFF',
-        'secondary-bg': '#FFFFFF',
-        'accent-gray': '#BDBDBD',
-        'accent-gray-dark': '#808080',
-        'success-green': '#00C853',
-        'error-red': '#FF5252',
-        'text-black': '#000000',
+        'primary-bg': '#FFFFFF',
+        'accent-blue': '#2D81FF',
+        'urgent-orange': '#FF3B30',
+        'progress-green': '#34C759',
+        'secondary-text': '#8E8E93',
+        // Новые цвета
+        'minecraft-green': '#4CAF50',
       },
       fontFamily: {
         // Новые шрифты
         'poppins': ['Poppins', 'sans-serif'],
         'nunito': ['Nunito', 'sans-serif'],
+        'pixel': ['Poppins', 'sans-serif'],
       },
       borderRadius: {
         'card': '16px',

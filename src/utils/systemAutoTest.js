@@ -4,6 +4,7 @@
 // =========================================
 
 import { supabase } from '../lib/supabase'
+import React, { useState, useEffect } from 'react'
 
 class SystemAutoTest {
   constructor() {

@@ -534,13 +534,13 @@ function Tasks() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12 min-h-screen bg-primary-bg">
+      <div className="flex items-center justify-center py-12 min-h-screen bg-gray-50">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 border-4 border-success-green border-t-transparent rounded-full"
+          className="w-8 h-8 border-4 border-minecraft-green border-t-transparent rounded-full"
         />
-        <span className="ml-3 text-body text-text-black font-medium">
+        <span className="ml-3 text-gray-600 font-medium">
           Загружаем задачи...
         </span>
       </div>
@@ -549,24 +549,24 @@ function Tasks() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-primary-bg flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="card text-center max-w-md"
+          className="bg-white p-6 rounded-lg shadow text-center max-w-md"
         >
-          <div className="text-4xl mb-4 text-error-red">
+          <div className="text-4xl mb-4 text-red-500">
             ❌
           </div>
-          <h2 className="text-heading text-lg font-bold text-text-black mb-4">
+          <h2 className="font-pixel text-lg font-bold text-gray-900 mb-4">
             Ошибка
           </h2>
-          <p className="text-body text-accent-gray-dark mb-6">
+          <p className="text-gray-600 mb-6">
             {error}
           </p>
           <motion.button
             onClick={() => window.location.reload()}
-            className="btn btn-primary"
+            className="bg-minecraft-green text-white rounded-md hover:bg-green-600 px-4 py-2"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
@@ -578,7 +578,7 @@ function Tasks() {
   }
 
   return (
-    <div className="min-h-screen bg-primary-bg">
+    <div className="min-h-screen bg-gray-50">
       <div className="max-w-4xl mx-auto p-4">
         {/* Header */}
         <motion.div
@@ -586,10 +586,10 @@ function Tasks() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-8"
         >
-          <h1 className="text-heading text-2xl font-bold text-text-black mb-2">
+          <h1 className="font-pixel text-2xl font-bold text-minecraft-green mb-2">
             Мои задачи
           </h1>
-          <p className="text-body text-accent-gray-dark">
+          <p className="text-gray-600">
             Управляйте своими задачами и отслеживайте прогресс
           </p>
         </motion.div>

@@ -19,17 +19,14 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('parent');
-  const [isLogin, setIsLogin] = useState(true);
-  const [, setIsParent] = useState(true);
-  const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState({ show: false, text: '', type: 'success' });
+  const [role, setRole] = useState('parent')
+  const [isLogin, setIsLogin] = useState(true)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [toast, setToast] = useState({ show: false, text: '', type: 'success' })
 
   // Состояния для проверки email в реальном времени
-  const [emailStatus, setEmailStatus] = useState('idle'); // idle | checking | available | taken | unknown
-  const [emailError, setEmailError] = useState('');
+  const [emailError, setEmailError] = useState('')
   const debounceRef = useRef(null);
 
   const showToast = (text, type = 'success', timeout = 5000) => {
@@ -96,30 +93,66 @@ export default function Login() {
         const { data: updatedUser } = await supabase.auth.getUser()
         console.log('Login: updated user metadata:', updatedUser?.user?.user_metadata)
 
-        // 4) Создаем новую семью для пользователя
-        const { data: newFamily, error: newFamilyError } = await supabase
-          .from('families')
-          .insert([{ family_name: `Семья ${email.split('@')[0]}` }])
-          .select()
-          .single()
+        // 4) Создаем новую семью для пользователя (только для родителей)
+        if (role === 'parent') {
+          console.log('Login: Создаем семью для родителя...')
 
-        if (newFamilyError) throw newFamilyError
-        const familyIdToUse = newFamily.family_id
+          // Генерируем уникальный код приглашения
+          const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase()
 
-        // Обновляем метаданные пользователя с family_id
-        const { error: updateError } = await supabase.auth.updateUser({
-          data: {
-            role,
-            family_id: familyIdToUse,
-          },
-        })
+          const { data: newFamily, error: newFamilyError } = await supabase
+            .from('families')
+            .insert([{
+              family_name: `Семья ${email.split('@')[0]}`,
+              created_by: currentUser.user.id,
+              invite_code: inviteCode
+            }])
+            .select()
+            .single()
 
-        if (updateError) throw updateError
+          if (newFamilyError) {
+            console.error('Login: Ошибка создания семьи:', newFamilyError)
+            // Не прерываем регистрацию, просто логируем ошибку
+            showToast('Регистрация успешна, но возникла проблема с созданием семьи', 'warning')
+          } else {
+            console.log('Login: Семья создана:', newFamily)
 
-        setMessage(
-          'Регистрация успешна! Добро пожаловать в Family Task Manager!'
-        )
-        showToast('Регистрация успешна! Перенаправляем...')
+            // Обновляем профиль пользователя с family_id
+            const { error: updateProfileError } = await supabase
+              .from('users')
+              .upsert([{
+                id: currentUser.user.id,
+                email: email,
+                family_id: newFamily.id,
+                role: role,
+                phone: phone || null,
+                created_at: new Date().toISOString()
+              }])
+
+            if (updateProfileError) {
+              console.error('Login: Ошибка обновления профиля:', updateProfileError)
+              showToast('Регистрация успешна, но возникла проблема с настройкой профиля', 'warning')
+            } else {
+              console.log('Login: Профиль обновлен с family_id:', newFamily.id)
+              showToast(`🎉 Семья "${newFamily.family_name}" создана! Код приглашения: ${inviteCode}`)
+            }
+          }
+        } else {
+          // Для детей просто создаем профиль без семьи
+          const { error: updateProfileError } = await supabase
+            .from('users')
+            .upsert([{
+              id: currentUser.user.id,
+              email: email,
+              role: role,
+              phone: phone || null,
+              created_at: new Date().toISOString()
+            }])
+
+          if (updateProfileError) {
+            console.error('Login: Ошибка создания профиля ребенка:', updateProfileError)
+          }
+        }
         
         // Принудительно перезагружаем страницу для обновления состояния аутентификации
         setTimeout(() => {
@@ -185,21 +218,19 @@ export default function Login() {
       if (error) throw error
       showToast('Мы отправили письмо для сброса пароля')
     } catch (err) {
-      showToast(`Ошибка: ${err.message}`, 'error')
-    } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-primary-bg flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       {toast.show && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-button text-white shadow-lg ${
-            toast.type === 'success' ? 'bg-success-green' : 'bg-error-red'
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-lg text-white shadow-lg ${
+            toast.type === 'success' ? 'bg-minecraft-green' : 'bg-red-500'
           }`}
         >
           {toast.text}
@@ -210,12 +241,12 @@ export default function Login() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="card w-full max-w-md mx-4"
+        className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md mx-4"
       >
         {/* Header */}
         <div className="text-center mb-6">
           <motion.h1
-            className="text-heading text-2xl font-bold text-text-black mb-2"
+            className="text-3xl font-pixel text-minecraft-green mb-2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
@@ -223,7 +254,7 @@ export default function Login() {
             {isLogin ? 'Вход' : 'Регистрация'}
           </motion.h1>
           <motion.p
-            className="text-body text-accent-gray-dark"
+            className="text-gray-600"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
@@ -271,7 +302,7 @@ export default function Login() {
 
               {/* Role Selection Cards */}
               <div className="space-y-3">
-                <label className="block text-body font-medium text-text-black text-center mb-4">
+                <label className="block font-medium text-gray-900 text-center mb-4">
                   ВЫБЕРИТЕ СВОЮ РОЛЬ В СЕМЬЕ
                 </label>
 
@@ -280,10 +311,10 @@ export default function Login() {
                   <motion.div
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className={`p-4 border-2 rounded-card cursor-pointer transition-all duration-200 ${
+                    className={`p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${
                       role === 'parent'
-                        ? 'border-success-green bg-green-50 shadow-md'
-                        : 'border-accent-gray bg-secondary-bg hover:border-success-green hover:bg-green-25'
+                        ? 'border-minecraft-green bg-minecraft-green/50 shadow-md'
+                        : 'border-gray-300 bg-gray-50 hover:border-minecraft-green hover:bg-minecraft-green/25'
                     }`}
                     onClick={() => {
                       setRole('parent')
@@ -292,18 +323,18 @@ export default function Login() {
                   >
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center space-x-3">
-                        <FaUser className={`text-xl ${role === 'parent' ? 'text-success-green' : 'text-accent-gray-dark'}`} />
-                        <span className={`text-body font-semibold ${role === 'parent' ? 'text-success-green' : 'text-text-black'}`}>
+                        <FaUser className={`text-xl ${role === 'parent' ? 'text-minecraft-green' : 'text-gray-600'}`} />
+                        <span className={`font-semibold ${role === 'parent' ? 'text-minecraft-green' : 'text-gray-900'}`}>
                           Я РОДИТЕЛЬ
                         </span>
                       </div>
                       {role === 'parent' && (
-                        <div className="w-5 h-5 bg-success-green rounded-full flex items-center justify-center">
+                        <div className="w-5 h-5 bg-minecraft-green rounded-full flex items-center justify-center">
                           <span className="text-white text-xs">✓</span>
                         </div>
                       )}
                     </div>
-                    <p className="text-body text-sm text-accent-gray-dark leading-relaxed">
+                    <p className="text-sm text-gray-600 leading-relaxed">
                       Создавайте задачи, управляйте наградами
                     </p>
                   </motion.div>
@@ -312,10 +343,10 @@ export default function Login() {
                   <motion.div
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className={`p-4 border-2 rounded-card cursor-pointer transition-all duration-200 ${
+                    className={`p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${
                       role === 'child'
-                        ? 'border-success-green bg-green-50 shadow-md'
-                        : 'border-accent-gray bg-secondary-bg hover:border-success-green hover:bg-green-25'
+                        ? 'border-minecraft-green bg-minecraft-green/50 shadow-md'
+                        : 'border-gray-300 bg-gray-50 hover:border-minecraft-green hover:bg-minecraft-green/25'
                     }`}
                     onClick={() => {
                       setRole('child')
@@ -324,26 +355,26 @@ export default function Login() {
                   >
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center space-x-3">
-                        <FaChild className={`text-xl ${role === 'child' ? 'text-success-green' : 'text-accent-gray-dark'}`} />
-                        <span className={`text-body font-semibold ${role === 'child' ? 'text-success-green' : 'text-text-black'}`}>
+                        <FaChild className={`text-xl ${role === 'child' ? 'text-minecraft-green' : 'text-gray-600'}`} />
+                        <span className={`font-semibold ${role === 'child' ? 'text-minecraft-green' : 'text-gray-900'}`}>
                           Я РЕБЕНОК
                         </span>
                       </div>
                       {role === 'child' && (
-                        <div className="w-5 h-5 bg-success-green rounded-full flex items-center justify-center">
+                        <div className="w-5 h-5 bg-minecraft-green rounded-full flex items-center justify-center">
                           <span className="text-white text-xs">✓</span>
                         </div>
                       )}
                     </div>
-                    <p className="text-body text-sm text-accent-gray-dark leading-relaxed">
+                    <p className="text-sm text-gray-600 leading-relaxed">
                       Выполняйте задачи, получайте награды
                     </p>
                   </motion.div>
                 </div>
 
                 {/* Invitation Options */}
-                <div className="mt-6 pt-4 border-t border-accent-gray">
-                  <p className="text-body text-sm text-accent-gray-dark text-center mb-4">
+                <div className="mt-6 pt-4 border-t border-gray-300">
+                  <p className="text-sm text-gray-600 text-center mb-4">
                     Пригласить членов семьи:
                   </p>
                   <div className="flex space-x-3">
@@ -351,7 +382,7 @@ export default function Login() {
                       type="button"
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
-                      className="flex-1 btn btn-primary flex items-center justify-center space-x-2"
+                      className="flex-1 bg-minecraft-green text-white rounded-md hover:bg-green-600 transition-colors flex items-center justify-center space-x-2 py-2"
                     >
                       <FaLink className="text-sm" />
                       <span className="text-xs">Ссылка</span>
@@ -360,7 +391,7 @@ export default function Login() {
                       type="button"
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
-                      className="flex-1 btn btn-primary flex items-center justify-center space-x-2"
+                      className="flex-1 bg-minecraft-green text-white rounded-md hover:bg-green-600 transition-colors flex items-center justify-center space-x-2 py-2"
                     >
                       <FaQrcode className="text-sm" />
                       <span className="text-xs">QR-код</span>
