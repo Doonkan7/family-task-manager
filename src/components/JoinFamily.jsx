@@ -2,7 +2,9 @@
 /* Назначение: Страница присоединения к семье по приглашению */
 /* Обрабатывает ссылки вида /join/{inviteCode} */
 
-import { useState, useEffect } from 'react'
+/* jshint esversion: 9 */
+/* jshint ignore: start */
+import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { useParams, useNavigate } from 'react-router-dom'
@@ -18,11 +20,8 @@ function JoinFamily() {
   const [joined, setJoined] = useState(false)
   const [user, setUser] = useState(null)
 
-  useEffect(() => {
-    checkUserAndFamily()
-  }, [inviteCode])
-
-  const checkUserAndFamily = async () => {
+  // Используем useCallback, чтобы корректно указывать зависимость в useEffect
+  const checkUserAndFamily = useCallback(async () => {
     try {
       // Проверяем авторизацию пользователя
       const { data: userData } = await supabase.auth.getUser()
@@ -36,19 +35,26 @@ function JoinFamily() {
 
       setUser(currentUser)
 
-      // Проверяем валидность кода приглашения
-      const { data: familyData, error: familyError } = await supabase
-        .from('families')
-        .select('*')
-        .eq('invite_code', inviteCode)
-        .single()
-
-      if (familyError || !familyData) {
+      // Нормализуем и валидируем код (ожидаем 8 символов HEX [A-F0-9])
+      const code = String(inviteCode || '').trim().toUpperCase()
+      const isValid = /^[A-F0-9]{8}$/.test(code)
+      if (!isValid) {
         setError('Недействительный код приглашения')
         setLoading(false)
         return
       }
 
+      // Проверяем валидность кода приглашения через безопасный RPC
+      const { data: familyData, error: familyError } = await supabase
+        .rpc('get_family_by_invite', { p_invite_code: code })
+
+      if (familyError || !familyData || familyData.length === 0) {
+        setError('Недействительный код приглашения')
+        setLoading(false)
+        return
+      }
+
+      const fam = Array.isArray(familyData) ? familyData[0] : familyData
       // Проверяем, не состоит ли пользователь уже в этой семье
       const { data: existingMember } = await supabase
         .from('users')
@@ -56,20 +62,24 @@ function JoinFamily() {
         .eq('id', currentUser.id)
         .single()
 
-      if (existingMember?.family_id === familyData.id) {
+      if (existingMember?.family_id === fam.family_id) {
         setError('Вы уже состоите в этой семье')
         setLoading(false)
         return
       }
 
-      setFamily(familyData)
+      setFamily(fam)
       setLoading(false)
     } catch (err) {
       console.error('Ошибка проверки:', err)
       setError('Произошла ошибка при проверке приглашения')
       setLoading(false)
     }
-  }
+  }, [inviteCode])
+
+  useEffect(() => {
+    checkUserAndFamily()
+  }, [checkUserAndFamily])
 
   const joinFamily = async () => {
     if (!family || !user) return
@@ -78,14 +88,10 @@ function JoinFamily() {
     setError('')
 
     try {
-      // Обновляем профиль пользователя
+      // Присоединяемся к семье через безопасный RPC
+      const code = String(inviteCode || '').trim().toUpperCase()
       const { error: updateError } = await supabase
-        .from('users')
-        .update({
-          family_id: family.id,
-          role: user.user_metadata?.role || 'child'
-        })
-        .eq('id', user.id)
+        .rpc('join_family_by_invite', { p_invite_code: code })
 
       if (updateError) {
         console.error('Ошибка присоединения:', updateError)

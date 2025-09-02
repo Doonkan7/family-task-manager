@@ -16,7 +16,7 @@ async function globalSetup() {
     // Проверяем, что приложение запущено
     console.log('⏳ Проверка доступности приложения...')
     await page.goto('http://localhost:5173', { 
-      waitUntil: 'networkidle',
+      waitUntil: 'domcontentloaded',
       timeout: 30000 
     })
     

@@ -17,21 +17,38 @@ export class AuthHelpers {
    * Выполняет вход в систему
    * @param {string} email - Email пользователя
    * @param {string} password - Пароль пользователя
+   * @param {{ role?: 'parent' | 'child' }} [options] - Опции входа (роль влияет на первичный экран)
    */
-  async login(email, password) {
+  async login(email, password, options = {}) {
+    const { role = 'parent' } = options
+    // Устанавливаем выбранную роль ДО первой загрузки страницы, чтобы не попасть в онбординг
+    await this.page.addInitScript((r) => {
+      try { localStorage.setItem('selectedRole', r) } catch { void 0 }
+    }, role)
     await this.page.goto('/')
     
-    // Ждем загрузки формы входа
-    await this.page.waitForSelector('input[type="email"]')
+    // Ждем загрузки формы входа (точные селекторы, чтобы исключить онбординг)
+    // Если форма не появилась — делаем скриншот и лог HTML для отладки
+    try {
+      // Ждем поля email c id "email-input" (см. src/components/Login.jsx)
+      await this.page.waitForSelector('#email-input', { timeout: 15000 })
+    } catch (e) {
+      // Диагностика сбоя отображения логина
+      await this.page.screenshot({ path: 'playwright-report/screenshots/login_not_found.png', fullPage: true })
+      const html = await this.page.content()
+      console.log('AuthHelpers.login: LOGIN FORM NOT FOUND. Current page HTML =>')
+      console.log(html)
+      throw e
+    }
     
-    // Заполняем форму
-    await this.page.fill('input[type="email"]', email)
-    await this.page.fill('input[type="password"]', password)
+    // Заполняем форму точными селекторами
+    await this.page.fill('#email-input', email)
+    await this.page.fill('#password-input', password)
     
-    // Нажимаем кнопку входа
-    await this.page.click('button:has-text("Войти")')
+    // Нажимаем кнопку входа с точным текстом (в UI используется "ВОЙТИ")
+    await this.page.click('button:has-text("ВОЙТИ")')
     
-    // Ждем успешного входа
+    // Ждем успешного входа (заголовок приложения)
     await this.page.waitForSelector('text="Family Task Manager"', { timeout: 10000 })
   }
 
@@ -49,23 +66,28 @@ export class AuthHelpers {
     await this.page.fill('input[type="email"]', userData.email)
     await this.page.fill('input[type="password"]', userData.password)
     
+    // Опционально заполняем телефон
     if (userData.phone) {
       await this.page.fill('input[type="tel"]', userData.phone)
     }
     
-    if (userData.role) {
-      await this.page.selectOption('select', userData.role)
+    // Выбор роли теперь карточками: кликаем по точному тексту
+    if (userData.role === 'parent') {
+      await this.page.click('text="Я РОДИТЕЛЬ"')
+    } else if (userData.role === 'child') {
+      await this.page.click('text="Я РЕБЕНОК"')
     }
     
-    if (userData.familyCode) {
-      await this.page.fill('input[placeholder*="код семьи"]', userData.familyCode)
-    }
+    // Поле кода семьи отсутствует на форме регистрации — удалено
     
-    // Нажимаем кнопку регистрации
-    await this.page.click('button:has-text("Зарегистрироваться")')
+    // Нажимаем кнопку регистрации (обновленный текст)
+    await this.page.click('button:has-text("НАЧАТЬ ПРИКЛЮЧЕНИЕ")')
     
-    // Ждем результата
-    await this.page.waitForSelector('text="Регистрация успешна"', { timeout: 10000 })
+    // Ждем сообщения об успешной регистрации или подсказки о письме подтверждения
+    await Promise.race([
+      this.page.waitForSelector('text="Регистрация успешна"', { timeout: 10000 }),
+      this.page.waitForSelector('text="Мы отправили вам письмо"', { timeout: 10000 })
+    ])
   }
 
   /**

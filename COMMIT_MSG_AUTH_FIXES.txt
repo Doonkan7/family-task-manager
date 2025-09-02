@@ -1,0 +1,7 @@
+﻿test(auth): стабилизация E2E логина с моками Supabase
+
+- Login.jsx: добавлен setEmailStatus через useState; чистка catch-блоков.
+- auth.e2e.js: инициализация localStorage.selectedRole в beforeEach; проверка загрузки кнопки submit (disabled + текст "Загрузка..."); удалён параметр catch.
+- supabaseMocks.js: базовые моки Supabase для сценариев логина.
+
+Прочее: VITE_DISABLE_SYSTEM_AUTOTEST по умолчанию "true" в playwright.config.js; отчёты в playwright-report/.

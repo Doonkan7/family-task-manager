@@ -1,0 +1,60 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: Мы отправили вам письмо с подтверждением. Проверьте вашу почту.
+  - generic [ref=e5]:
+    - generic [ref=e6]:
+      - heading "Регистрация" [level=1] [ref=e7]
+      - paragraph [ref=e8]: Создайте аккаунт для семьи
+    - generic [ref=e9]:
+      - generic [ref=e10]:
+        - generic [ref=e11]: EMAIL
+        - generic [ref=e12]:
+          - generic [ref=e13]: ✉️
+          - textbox "EMAIL" [ref=e14]: test@example.com
+        - generic [ref=e15]: Email уже зарегистрирован
+      - generic [ref=e16]:
+        - generic [ref=e17]: ПАРОЛЬ
+        - generic [ref=e18]:
+          - img [ref=e19]
+          - textbox "ПАРОЛЬ" [ref=e21]: password123
+          - button "Показать пароль" [ref=e22]:
+            - img [ref=e23]
+        - generic [ref=e26]: "Сложность: Средний"
+      - generic [ref=e27]:
+        - generic [ref=e28]: ТЕЛЕФОН (ОПЦИОНАЛЬНО)
+        - generic [ref=e29]:
+          - generic [ref=e30]: 📱
+          - textbox "ТЕЛЕФОН (ОПЦИОНАЛЬНО)" [ref=e31]
+      - generic [ref=e32]:
+        - generic [ref=e33]: ВЫБЕРИТЕ СВОЮ РОЛЬ В СЕМЬЕ
+        - generic [ref=e34]:
+          - generic [ref=e35] [cursor=pointer]:
+            - generic [ref=e36] [cursor=pointer]:
+              - generic [ref=e37] [cursor=pointer]:
+                - img [ref=e38] [cursor=pointer]
+                - generic [ref=e40] [cursor=pointer]: Я РОДИТЕЛЬ
+              - generic [ref=e42] [cursor=pointer]: ✓
+            - paragraph [ref=e43] [cursor=pointer]: Создавайте задачи, управляйте наградами
+          - generic [ref=e44] [cursor=pointer]:
+            - generic [ref=e46] [cursor=pointer]:
+              - img [ref=e47] [cursor=pointer]
+              - generic [ref=e49] [cursor=pointer]: Я РЕБЕНОК
+            - paragraph [ref=e50] [cursor=pointer]: Выполняйте задачи, получайте награды
+        - generic [ref=e51]:
+          - paragraph [ref=e52]: "Пригласить членов семьи:"
+          - generic [ref=e53]:
+            - button "Ссылка" [ref=e54]:
+              - img [ref=e55]
+              - generic [ref=e57]: Ссылка
+            - button "QR-код" [ref=e58]:
+              - img [ref=e59]
+              - generic [ref=e61]: QR-код
+      - button "НАЧАТЬ ПРИКЛЮЧЕНИЕ" [ref=e62]:
+        - generic [ref=e63]:
+          - img [ref=e64]
+          - generic [ref=e66]: НАЧАТЬ ПРИКЛЮЧЕНИЕ
+    - generic [ref=e67]: Регистрация успешна! Проверьте email для подтверждения. После входа мы создадим для вас новую семью.
+    - button "Уже есть аккаунт? Войдите" [ref=e69]
+```

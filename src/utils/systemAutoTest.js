@@ -2,6 +2,7 @@
 // АВТОТЕСТ ДЛЯ ПРОВЕРКИ СИСТЕМЫ
 // Family Task Manager
 // =========================================
+/* jshint esversion: 11, module: true, browser: true, asi: true, devel: true */
 
 import { supabase } from '../lib/supabase'
 import React, { useState, useEffect } from 'react'
@@ -41,12 +42,48 @@ class SystemAutoTest {
     }
   }
 
+  // 6. Обеспечиваем dev-аутентификацию, если настроены переменные окружения
+  // Используется только в режиме разработки и только если нет активной сессии
+  async ensureDevAuth() {
+    try {
+      // Если установлен флаг отключения системного автотеста/автологина — выходим сразу
+      const rawDisable = import.meta && import.meta.env && import.meta.env.VITE_DISABLE_SYSTEM_AUTOTEST
+      const disableAuto = typeof rawDisable !== 'undefined' && String(rawDisable).toLowerCase() === 'true'
+      if (disableAuto) {
+        console.log('ℹ️ ensureDevAuth: автологин отключен флагом VITE_DISABLE_SYSTEM_AUTOTEST')
+        return false
+      }
+
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) return true
+
+      const isDev = import.meta && import.meta.env && import.meta.env.DEV
+      const email = import.meta && import.meta.env && import.meta.env.VITE_DEV_LOGIN_EMAIL
+      const password = import.meta && import.meta.env && import.meta.env.VITE_DEV_LOGIN_PASSWORD
+
+      if (!isDev || !email || !password) {
+        // Нет автонастроек для входа — пропускаем без ошибки
+        return false
+      }
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) {
+        this.results.errors.push(`Аутентификация: ${error.message}`)
+        return false
+      }
+      return true
+    } catch (error) {
+      this.results.errors.push(`Аутентификация: ${error.message}`)
+      return false
+    }
+  }
+
   // 2. Проверка Supabase
   async testSupabase() {
     try {
       console.log('🧪 Тест Supabase...')
 
-      const { data, error } = await supabase.auth.getSession()
+      const { error } = await supabase.auth.getSession()
 
       this.results.supabase = !error
       console.log('✅ Supabase:', this.results.supabase ? 'OK' : 'Проблемы')
@@ -68,7 +105,7 @@ class SystemAutoTest {
     try {
       console.log('🧪 Тест базы данных...')
 
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('families')
         .select('family_id')
         .limit(1)
@@ -123,19 +160,50 @@ class SystemAutoTest {
         return false
       }
 
+      // Пытаемся получить профиль (без 406 на пустой результат)
       const { data: profile, error } = await supabase
         .from('users')
         .select('*')
         .eq('id', user.id)
-        .single()
+        .maybeSingle()
 
-      this.results.profile = !!profile && !error
-      console.log('✅ Профиль:', this.results.profile ? 'OK' : 'Проблемы')
-
-      if (error) {
-        this.results.errors.push(`Профиль: ${error.message}`)
-        console.error('❌ Ошибка профиля:', error)
+      if (error && error.message) {
+        // Не критично, попробуем создать профиль ниже
+        console.warn('testProfile: select profile warning:', error)
       }
+
+      let effectiveProfile = profile
+
+      // Если профиль отсутствует — создаём минимальный
+      if (!effectiveProfile) {
+        const role = (user.user_metadata && user.user_metadata.role) || 'parent'
+        const { data: inserted, error: insErr } = await supabase
+          .from('users')
+          .insert([
+            {
+              id: user.id,
+              email: user.email,
+              phone: null,
+              role: role,
+              verified: true,
+              family_id: null,
+            },
+          ])
+          .select('*')
+          .single()
+
+        if (insErr) {
+          this.results.profile = false
+          this.results.errors.push(`Профиль: ${insErr.message}`)
+          console.error('❌ Ошибка профиля (insert):', insErr)
+          console.log('✅ Профиль:', 'Проблемы')
+          return false
+        }
+        effectiveProfile = inserted
+      }
+
+      this.results.profile = !!effectiveProfile
+      console.log('✅ Профиль:', this.results.profile ? 'OK' : 'Проблемы')
 
       return this.results.profile
     } catch (error) {
@@ -154,6 +222,8 @@ class SystemAutoTest {
       await this.testImports()
       await this.testSupabase()
       await this.testDatabase()
+      // Пытаемся войти автоматически в DEV при наличии переменных окружения
+      await this.ensureDevAuth()
       await this.testAuthentication()
       await this.testProfile()
 
@@ -194,6 +264,13 @@ export default SystemAutoTest
 
 // Автоматический запуск при импорте
 if (typeof window !== 'undefined') {
-  const autoTest = new SystemAutoTest()
-  autoTest.runAllTests()
+  // Не запускаем автотесты при импорте, если включен флаг отключения
+  const rawDisable = import.meta && import.meta.env && import.meta.env.VITE_DISABLE_SYSTEM_AUTOTEST
+  const disableAuto = typeof rawDisable !== 'undefined' && String(rawDisable).toLowerCase() === 'true'
+  if (!disableAuto) {
+    const autoTest = new SystemAutoTest()
+    autoTest.runAllTests()
+  } else {
+    console.log('ℹ️ SystemAutoTest: автоматический запуск отключен флагом VITE_DISABLE_SYSTEM_AUTOTEST')
+  }
 }

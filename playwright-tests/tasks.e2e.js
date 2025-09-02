@@ -4,11 +4,13 @@
 
 import { test, expect } from '@playwright/test'
 import { AuthHelpers, TaskHelpers, WaitHelpers, FileHelpers } from './utils/helpers.js'
+import { setupBaseSupabaseMocks } from './utils/supabaseMocks.js'
 
 test.describe('Управление задачами', () => {
   let authHelpers
   let _taskHelpers
   let waitHelpers
+  let supabase
 
   test.beforeEach(async ({ page }) => {
     authHelpers = new AuthHelpers(page)
@@ -18,18 +20,6 @@ test.describe('Управление задачами', () => {
 
   test.describe('Просмотр задач (ребенок)', () => {
     test.beforeEach(async ({ page }) => {
-      // Мокируем авторизацию ребенка
-      await page.route('**/auth/v1/user*', async route => {
-        const json = {
-          user: {
-            id: 'child-1',
-            email: 'child@example.com',
-            role: 'child'
-          }
-        }
-        await route.fulfill({ json })
-      })
-
       // Мокируем получение задач
       await page.route('**/rest/v1/tasks*', async route => {
         const json = [
@@ -53,10 +43,15 @@ test.describe('Управление задачами', () => {
         ]
         await route.fulfill({ json })
       })
+
+      // Базовые моки Supabase с ролью ребенка
+      supabase = await setupBaseSupabaseMocks(page, { user: { id: 'child-1', email: 'child@example.com', role: 'child' } })
     })
 
     test('отображает список задач ребенка', async ({ page }) => {
-      await authHelpers.login('child@example.com', 'password123')
+      // Разрешаем следующий успешный логин и передаем роль ребенка
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       
       // Ждем загрузки задач
       await waitHelpers.waitForLoadingToFinish()
@@ -77,7 +72,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('показывает правильные статусы задач', async ({ page }) => {
-      await authHelpers.login('child@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       await waitHelpers.waitForLoadingToFinish()
       
       // Проверяем статус первой задачи
@@ -98,7 +94,8 @@ test.describe('Управление задачами', () => {
         await route.fulfill({ json: [] })
       })
 
-      await authHelpers.login('child@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       await waitHelpers.waitForLoadingToFinish()
       
       await expect(page.locator('text="Задач пока нет"')).toBeVisible()
@@ -108,13 +105,6 @@ test.describe('Управление задачами', () => {
 
   test.describe('Выполнение задач (ребенок)', () => {
     test.beforeEach(async ({ page }) => {
-      await page.route('**/auth/v1/user*', async route => {
-        const json = {
-          user: { id: 'child-1', email: 'child@example.com', role: 'child' }
-        }
-        await route.fulfill({ json })
-      })
-
       await page.route('**/rest/v1/tasks*', async route => {
         if (route.request().method() === 'GET') {
           const json = [
@@ -132,10 +122,16 @@ test.describe('Управление задачами', () => {
           await route.fulfill({ json: {} })
         }
       })
+
+      // Базовые моки Supabase с ролью ребенка
+      supabase = await setupBaseSupabaseMocks(page, { user: { id: 'child-1', email: 'child@example.com', role: 'child' } })
     })
 
     test('начинает выполнение задачи', async ({ page }) => {
-      await authHelpers.login('child@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
+      
+      // Ждем загрузки задач
       await waitHelpers.waitForLoadingToFinish()
       
       // Начинаем задачу
@@ -163,7 +159,8 @@ test.describe('Управление задачами', () => {
         }
       })
 
-      await authHelpers.login('child@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       await waitHelpers.waitForLoadingToFinish()
       
       // Завершаем без фото
@@ -198,7 +195,8 @@ test.describe('Управление задачами', () => {
         }
       })
 
-      await authHelpers.login('child@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       await waitHelpers.waitForLoadingToFinish()
       
       // Нажимаем "Завершить"
@@ -238,8 +236,8 @@ test.describe('Управление задачами', () => {
           await route.fulfill({ json })
         }
       })
-
-      await authHelpers.login('child@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       await waitHelpers.waitForLoadingToFinish()
       
       // Открываем форму загрузки
@@ -256,13 +254,6 @@ test.describe('Управление задачами', () => {
 
   test.describe('Создание задач (родитель)', () => {
     test.beforeEach(async ({ page }) => {
-      await page.route('**/auth/v1/user*', async route => {
-        const json = {
-          user: { id: 'parent-1', email: 'parent@example.com', role: 'parent' }
-        }
-        await route.fulfill({ json })
-      })
-
       // Мок для получения детей семьи
       await page.route('**/rest/v1/users*', async route => {
         const json = [
@@ -288,10 +279,14 @@ test.describe('Управление задачами', () => {
           await route.fulfill({ json: [] })
         }
       })
+
+      // Базовые моки Supabase с ролью родителя
+      supabase = await setupBaseSupabaseMocks(page, { user: { id: 'parent-1', email: 'parent@example.com', role: 'parent' } })
     })
 
     test('создает простую задачу', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       // Переходим в панель управления
       await page.click('button:has-text("👑 Управление")')
@@ -313,7 +308,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('создает задачу с наградами', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("➕ Создать задачу")')
@@ -333,7 +329,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('создает задачу с дедлайном', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("➕ Создать задачу")')
@@ -353,7 +350,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('валидирует обязательные поля', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("➕ Создать задачу")')
@@ -366,7 +364,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('очищает форму по кнопке', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("➕ Создать задачу")')
@@ -386,13 +385,6 @@ test.describe('Управление задачами', () => {
 
   test.describe('Проверка задач (родитель)', () => {
     test.beforeEach(async ({ page }) => {
-      await page.route('**/auth/v1/user*', async route => {
-        const json = {
-          user: { id: 'parent-1', email: 'parent@example.com', role: 'parent' }
-        }
-        await route.fulfill({ json })
-      })
-
       // Мок для задач на проверке
       await page.route('**/rest/v1/tasks*', async route => {
         if (route.request().method() === 'GET') {
@@ -414,10 +406,13 @@ test.describe('Управление задачами', () => {
           await route.fulfill({ json: {} })
         }
       })
+      // Базовые моки Supabase с ролью родителя
+      supabase = await setupBaseSupabaseMocks(page, { user: { id: 'parent-1', email: 'parent@example.com', role: 'parent' } })
     })
 
     test('отображает задачи на проверке', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("⏳ На проверке")')
@@ -434,7 +429,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('подтверждает выполненную задачу', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("⏳ На проверке")')
@@ -447,7 +443,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('отклоняет задачу с причиной', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("⏳ На проверке")')
@@ -463,7 +460,8 @@ test.describe('Управление задачами', () => {
     })
 
     test('требует причину для отклонения', async ({ page }) => {
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("⏳ На проверке")')
@@ -481,7 +479,8 @@ test.describe('Управление задачами', () => {
         await route.fulfill({ json: [] })
       })
 
-      await authHelpers.login('parent@example.com', 'password123')
+      await supabase.allowLoginOnce()
+      await authHelpers.login('parent@example.com', 'password123', { role: 'parent' })
       
       await page.click('button:has-text("👑 Управление")')
       await page.click('button:has-text("⏳ На проверке")')
@@ -493,13 +492,6 @@ test.describe('Управление задачами', () => {
 
   test.describe('Real-time обновления', () => {
     test('обновляет список задач в реальном времени', async ({ page }) => {
-      await page.route('**/auth/v1/user*', async route => {
-        const json = {
-          user: { id: 'child-1', email: 'child@example.com', role: 'child' }
-        }
-        await route.fulfill({ json })
-      })
-
       let taskList = [
         {
           id: 'task-1',
@@ -512,8 +504,10 @@ test.describe('Управление задачами', () => {
       await page.route('**/rest/v1/tasks*', async route => {
         await route.fulfill({ json: taskList })
       })
-
-      await authHelpers.login('child@example.com', 'password123')
+      // Базовые моки Supabase с ролью ребенка
+      supabase = await setupBaseSupabaseMocks(page, { user: { id: 'child-1', email: 'child@example.com', role: 'child' } })
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       await waitHelpers.waitForLoadingToFinish()
       
       // Проверяем начальное состояние
@@ -537,13 +531,6 @@ test.describe('Управление задачами', () => {
 
   test.describe('Отображение отклоненных задач', () => {
     test('показывает причину отклонения ребенку', async ({ page }) => {
-      await page.route('**/auth/v1/user*', async route => {
-        const json = {
-          user: { id: 'child-1', email: 'child@example.com', role: 'child' }
-        }
-        await route.fulfill({ json })
-      })
-
       await page.route('**/rest/v1/tasks*', async route => {
         const json = [
           {
@@ -556,8 +543,10 @@ test.describe('Управление задачами', () => {
         ]
         await route.fulfill({ json })
       })
-
-      await authHelpers.login('child@example.com', 'password123')
+      // Базовые моки Supabase с ролью ребенка
+      supabase = await setupBaseSupabaseMocks(page, { user: { id: 'child-1', email: 'child@example.com', role: 'child' } })
+      await supabase.allowLoginOnce()
+      await authHelpers.login('child@example.com', 'password123', { role: 'child' })
       await waitHelpers.waitForLoadingToFinish()
       
       // Проверяем отображение отклоненной задачи
