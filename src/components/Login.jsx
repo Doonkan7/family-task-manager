@@ -27,6 +27,7 @@ export default function Login() {
 
   // Состояния для проверки email в реальном времени
   const [emailError, setEmailError] = useState('')
+  const [, setEmailStatus] = useState('idle')
   const debounceRef = useRef(null);
 
   const showToast = (text, type = 'success', timeout = 5000) => {
@@ -217,7 +218,7 @@ export default function Login() {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
       if (error) throw error
       showToast('Мы отправили письмо для сброса пароля')
-    } catch (err) {
+    } catch {
       setLoading(false)
     }
   }
@@ -318,7 +319,6 @@ export default function Login() {
                     }`}
                     onClick={() => {
                       setRole('parent')
-                      setIsParent(true)
                     }}
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -350,7 +350,6 @@ export default function Login() {
                     }`}
                     onClick={() => {
                       setRole('child')
-                      setIsParent(false)
                     }}
                   >
                     <div className="flex items-center justify-between mb-3">
