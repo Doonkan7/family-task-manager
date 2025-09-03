@@ -10,10 +10,24 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      // Раннее применение темы до монтирования React (предотвращение FOUC)
+      (function() {
+        try {
+          var saved = localStorage.getItem('theme');
+          var preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = (saved === 'light' || saved === 'dark') ? saved : (preferDark ? 'dark' : 'light');
+          if (theme === 'dark') document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+        } catch (e) { /* noop */ }
+      })();
+    </script>
     <style>
       /* Critical CSS to avoid FOUC */
       html, body, #root { height: 100%; }
-      body { margin: 0; background: linear-gradient(to bottom, #3498DB, #4CAF50); font-family: 'Poppins', sans-serif; }
+      :root { --bg: #E8EFFF; --fg: #0B0F19; }
+      .dark { --bg: #0C1018; --fg: #E5E7EB; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font-family: 'Poppins', sans-serif; }
       .font-pixel { font-family: "Poppins", sans-serif; }
     </style>
   </head>

@@ -5,16 +5,20 @@
 
 import { motion } from 'framer-motion'
 import { FaBell, FaUser } from 'react-icons/fa'
+import ThemeToggle from '../shared/theme/ThemeToggle'
 
 function AppHeader({ completedTasks, totalTasks }) {
   const completionPercentage = Math.round((completedTasks / totalTasks) * 100)
 
   return (
-    <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+    <div
+      className="px-6 py-4 flex items-center justify-between"
+      style={{ background: 'var(--card-bg)', borderBottom: '1px solid var(--border)' }}
+    >
       {/* Левая часть - название приложения */}
       <div className="flex items-center space-x-4">
         <motion.h1
-          className="text-2xl font-pixel text-gray-900"
+          className="text-2xl font-pixel"
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
@@ -30,13 +34,17 @@ function AppHeader({ completedTasks, totalTasks }) {
       <div className="flex items-center space-x-4">
         {/* Индикатор прогресса */}
         <motion.div
-          className="flex items-center space-x-3 bg-gray-50 px-4 py-2 rounded-full"
+          className="flex items-center space-x-3 px-4 py-2 rounded-full"
+          style={{ background: 'var(--muted)' }}
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
           <div className="relative">
-            <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center"
+              style={{ background: 'var(--success)' }}
+            >
               <span className="text-white text-sm font-bold">{completedTasks}</span>
             </div>
             {/* Прогресс круг */}
@@ -45,7 +53,7 @@ function AppHeader({ completedTasks, totalTasks }) {
                 cx="16"
                 cy="16"
                 r="14"
-                stroke="#E5E7EB"
+                stroke="var(--border)"
                 strokeWidth="2"
                 fill="none"
               />
@@ -53,7 +61,7 @@ function AppHeader({ completedTasks, totalTasks }) {
                 cx="16"
                 cy="16"
                 r="14"
-                stroke="#34C759"
+                stroke="var(--success)"
                 strokeWidth="2"
                 fill="none"
                 strokeLinecap="round"
@@ -68,29 +76,24 @@ function AppHeader({ completedTasks, totalTasks }) {
             </svg>
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-900">
+            <p className="text-sm font-medium">
               {completedTasks} из {totalTasks} задач
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs" style={{ color: 'var(--subtle-text)' }}>
               {completionPercentage}% выполнено
             </p>
           </div>
         </motion.div>
 
         {/* Кнопки действий */}
-        <motion.button
-          className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-        >
+        <motion.button className="p-2 rounded-full transition-colors" whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} style={{ color: 'var(--subtle-text)' }}>
           <FaBell size={18} />
         </motion.button>
 
-        <motion.button
-          className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-        >
+        {/* Переключатель темы */}
+        <ThemeToggle />
+
+        <motion.button className="p-2 rounded-full transition-colors" whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} style={{ color: 'var(--subtle-text)' }}>
           <FaUser size={18} />
         </motion.button>
       </div>

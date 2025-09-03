@@ -7,13 +7,59 @@
 /* Google Fonts Import */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Nunito:wght@300;400;500;600;700&display=swap');
 
+/*
+  CSS‑токены темы
+  Светлые значения по умолчанию, тёмные значения в .dark
+*/
+:root {
+  --bg: #E8EFFF;               /* фон страницы */
+  --fg: #0B0F19;               /* основной текст */
+  --card-bg: #FFFFFF;          /* фон карточек/контейнеров */
+  --muted: #F5F5F5;            /* приглушённые элементы/hover */
+  --border: #E5E7EB;           /* границы и делители */
+
+  --primary: #2D81FF;          /* основной акцент */
+  --primary-hover: #2366C7;    /* hover для primary */
+  --primary-contrast: #FFFFFF; /* текст на primary */
+
+  --success: #34C759;          /* успешные состояния */
+  --success-hover: #2AA54B;    /* hover для success */
+
+  --error: #FF3B30;            /* ошибки/опасность */
+  --error-hover: #D9362D;      /* hover для error */
+
+  --pending: #BDBDBD;          /* ожидание/нейтральный статус */
+  --subtle-text: #6B7280;      /* второстепенный текст */
+}
+
+.dark {
+  --bg: #0C1018;
+  --fg: #E5E7EB;
+  --card-bg: #141A24;
+  --muted: #1B2330;
+  --border: #313B4A;
+
+  --primary: #2D81FF;
+  --primary-hover: #2366C7;
+  --primary-contrast: #FFFFFF;
+
+  --success: #34C759;
+  --success-hover: #2AA54B;
+
+  --error: #FF5A4F;
+  --error-hover: #E34B41;
+
+  --pending: #6B7280;
+  --subtle-text: #9CA3AF;
+}
+
 body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
   font-family: 'Nunito', sans-serif;
-  background: #E8EFFF;
-  color: #000000;
+  background: var(--bg);
+  color: var(--fg);
 }
 
 #root {
@@ -24,7 +70,7 @@ body {
 /* Global card styles */
 .card {
   border-radius: 16px;
-  background: white;
+  background: var(--card-bg);
   padding: 16px;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
@@ -36,36 +82,37 @@ body {
   font-family: 'Nunito', sans-serif;
   font-weight: 500;
   transition: all 0.2s ease;
+  color: var(--fg);
 }
 
 .btn-primary {
-  background: #BDBDBD;
-  color: #000000;
+  background: var(--primary);
+  color: var(--primary-contrast);
   border: none;
 }
 
 .btn-primary:hover {
-  background: #808080;
+  background: var(--primary-hover);
 }
 
 .btn-success {
-  background: #00C853;
-  color: white;
+  background: var(--success);
+  color: #FFFFFF;
   border: none;
 }
 
 .btn-success:hover {
-  background: #009624;
+  background: var(--success-hover);
 }
 
 .btn-error {
-  background: #FF5252;
-  color: white;
+  background: var(--error);
+  color: #FFFFFF;
   border: none;
 }
 
 .btn-error:hover {
-  background: #D32F2F;
+  background: var(--error-hover);
 }
 
 /* Text styles */
@@ -89,19 +136,19 @@ body {
 }
 
 .chat-bubble-left {
-  background: #F5F5F5;
+  background: var(--muted);
   align-self: flex-start;
 }
 
 .chat-bubble-right {
-  background: #00C853;
-  color: white;
+  background: var(--success);
+  color: #FFFFFF;
   align-self: flex-end;
 }
 
 .chat-time {
   font-size: 12px;
-  color: #808080;
+  color: var(--subtle-text);
   margin-top: 4px;
 }
 
@@ -115,15 +162,15 @@ body {
 }
 
 .status-success {
-  background: #00C853;
+  background: var(--success);
 }
 
 .status-error {
-  background: #FF5252;
+  background: var(--error);
 }
 
 .status-pending {
-  background: #BDBDBD;
+  background: var(--pending);
 }
 
 /* Navigation styles */
@@ -135,12 +182,12 @@ body {
 }
 
 .nav-item:hover {
-  background: #F5F5F5;
+  background: var(--muted);
 }
 
 .nav-item.active {
-  background: #BDBDBD;
-  color: #000000;
+  background: var(--muted);
+  color: var(--fg);
 }
 
 /* Responsive design */

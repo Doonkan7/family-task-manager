@@ -2,6 +2,9 @@
 	"folders": [
 		{
 			"path": "."
+		},
+		{
+			"path": "../frontend-v2"
 		}
 	],
 	"settings": {}
